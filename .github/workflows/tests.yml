@@ -1,0 +1,30 @@
+name: tests
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    # Windows is best effort: Icarus Verilog packaging there varies
+    continue-on-error: ${{ matrix.os == 'windows-latest' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install Icarus Verilog (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Install Icarus Verilog (Mac)
+        if: runner.os == 'macOS'
+        run: brew install icarus-verilog
+      - name: Install Icarus Verilog (Windows)
+        if: runner.os == 'Windows'
+        run: choco install iverilog -y --no-progress; echo "C:\iverilog\bin" >> $env:GITHUB_PATH
+      - run: pip install -r requirements.txt
+      - name: Check every bug case (buggy design fails, reference fix passes)
+        run: python cases/check_cases.py
+      - run: python -m pytest -q tests/
+      - name: Simulated end-to-end evaluation (no API key)
+        run: python -m eval.run_eval --system agent_v3 --provider oracle --tag ci_oracle --split dev

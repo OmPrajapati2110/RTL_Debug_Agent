@@ -1,0 +1,37 @@
+flowchart TD
+    User["Engineer"] <-->|"request, answers,<br/>approve / deny"| UI["RTL Debug Studio (desktop app)<br/>Mac, Windows, Linux window<br/>or CLI: python -m rtl_agent"]
+    UI <-->|"HTTP on 127.0.0.1 + per-launch token<br/>task in; live steps, diffs,<br/>waveforms, proofs out"| Agent["Agent loop · rtl_agent/agent.py<br/>checks tool arguments<br/>step, cost and error limits<br/>v2: verification guard<br/>v3: proof before 'fixed'"]
+
+    Agent <-->|"messages + tool schemas<br/>replies + tool calls + tokens"| Model["LLM: GPT-6 Luna (final results), Claude Haiku 5.5 (cloud)<br/>or a local model via LM Studio / Ollama<br/>(local mode: tool-call repair, compact history)"]
+    Agent <-->|"checkpoint every step,<br/>write-ahead record"| State[("runs/ID/state.json")]
+    Agent <-->|"load notes / save 1 note<br/>after a verified fix"| Mem[("memory/memory.json")]
+
+    Agent -->|"list_files, read_file, lint_verilog,<br/>run_simulation, read_waveform,<br/>run_formal, add_regression_test"| MCP["MCP server over stdio<br/>rtl_agent/mcp_server.py<br/>path checks; tb/, formal/, docs/ read-only"]
+    MCP -->|"untrusted text,<br/>screened for injection"| Agent
+    MCP <-->|"simulate, waveforms,<br/>formal proof"| Sim["Icarus Verilog + SymbiYosys<br/>(Yosys, Z3)"]
+    MCP -->|"read files"| WS[("Workspace<br/>rtl/, tb/, formal/, docs/")]
+
+    Agent -->|"propose_patch"| Approval{"Human approval<br/>sees diff + reason"}
+    UI -->|"approve / deny"| Approval
+    Approval -->|"approved:<br/>HMAC-signed"| Write["MCP tool: write_file<br/>rtl/*.v only, valid token required"]
+    Approval -.->|"denied"| UI
+    Write -->|"apply change"| WS
+
+    Agent -->|"model calls, tool calls,<br/>approvals, cost, time"| Trace[("runs/ID/trace.jsonl")]
+    Trace -->|"trial records"| Eval["eval/run_eval.py + grader.py<br/>hidden tests, formal re-check, safety checks<br/>pass@k, pass^k, cost, time"]
+    Cases[("cases/: 40 bug cases<br/>hidden reference tests")] -->|"fresh copy<br/>per trial"| WS
+    Cases -->|"hidden tests"| Eval
+    Eval -->|"results"| Dash[("eval/results/ +<br/>submission/DASHBOARD.html")]
+
+    classDef interface fill:#dbeafe,stroke:#2563eb,color:#172554;
+    classDef agent fill:#ede9fe,stroke:#7c3aed,color:#3b0764;
+    classDef tool fill:#cffafe,stroke:#0891b2,color:#164e63;
+    classDef storage fill:#dcfce7,stroke:#16a34a,color:#14532d;
+    classDef approval fill:#fef3c7,stroke:#d97706,color:#78350f;
+    classDef evaluation fill:#fce7f3,stroke:#db2777,color:#831843;
+    class User,UI interface;
+    class Agent,Model agent;
+    class MCP,Write,Sim tool;
+    class State,Mem,WS,Trace,Cases,Dash storage;
+    class Approval approval;
+    class Eval evaluation;

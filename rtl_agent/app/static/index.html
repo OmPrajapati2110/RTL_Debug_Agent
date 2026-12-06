@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RTL Debug Studio</title>
+<link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div id="app" data-token="__TOKEN__">
+  <header class="topbar">
+    <div class="brand"><img src="/static/icon.svg" alt="" width="26" height="26"><span>RTL Debug Studio</span></div>
+    <div class="ws" id="wsPath" title="">No design open</div>
+    <div class="top-right">
+      <label class="sr" for="modelSelect">Model</label>
+      <select id="modelSelect" aria-label="Model"></select>
+      <span id="modeBadge" class="mode">No model</span>
+      <button class="icon-btn" id="settingsBtn" aria-label="Settings" title="Settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <aside class="sidebar">
+    <section>
+      <h2>Design</h2>
+      <button class="btn block" id="openFolderBtn">Open a design folder</button>
+      <label class="hint" for="caseSelect">Or try one of the 40 test bugs</label>
+      <select id="caseSelect"><option value="">Choose an example…</option></select>
+    </section>
+    <section class="grow">
+      <h2>Files</h2>
+      <ul id="fileList" class="files"><li class="empty">Open a design to see its files.</li></ul>
+      <p class="legend"><span class="dot editable"></span>agent may change <span class="dot locked"></span>locked <span class="tag changed">changed</span></p>
+    </section>
+    <section>
+      <h2>Past runs</h2>
+      <ul id="historyList" class="history"></ul>
+    </section>
+    <button class="link" id="memoryBtn">What the agent remembers</button>
+  </aside>
+
+  <main class="center">
+    <form id="taskForm" class="task">
+      <label for="taskText">What's wrong with the design?</label>
+      <textarea id="taskText" rows="3" placeholder="Example: the FIFO says it's full one entry too early. Please fix it."></textarea>
+      <div class="task-row">
+        <label for="variantSelect">Checks</label>
+        <select id="variantSelect">
+          <option value="v3">Simulation, waveforms and formal proof</option>
+          <option value="v2">Simulation only</option>
+        </select>
+        <span class="spacer"></span>
+        <button type="button" class="btn hidden" id="stopBtn">Stop</button>
+        <button type="submit" class="btn primary" id="runBtn">Find and fix the bug</button>
+      </div>
+    </form>
+    <div id="timeline" class="timeline" aria-live="polite">
+      <div id="welcome" class="welcome">
+        <h1>Find a Verilog bug, see it in the waveform, and prove the fix.</h1>
+        <p>Open a design or pick an example bug, describe the problem, and press <b>Find and fix the bug</b>. The assistant runs your testbench, reads the waveform, and proposes a change. Nothing is written until you approve it. Then it re-runs the test and proves the design against your properties.</p>
+        <dl>
+          <dt>Private</dt><dd>With a model on this computer, your code never leaves it.</dd>
+          <dt>Safe</dt><dd>Only <code>rtl/</code> can change. Tests and proof rules are locked.</dd>
+          <dt>Checked</dt><dd>"Fixed" needs a passing test, and a proof where properties exist.</dd>
+        </dl>
+      </div>
+    </div>
+  </main>
+
+  <section class="inspector" id="inspector">
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="code" role="tab">Code</button>
+      <button class="tab" data-tab="wave" role="tab">Waveform</button>
+      <button class="tab" data-tab="proof" role="tab">Proof</button>
+      <button class="tab" data-tab="results" role="tab">Results</button>
+      <span class="spacer"></span>
+      <button class="icon-btn" id="wideBtn" title="Make this panel wider" aria-label="Make this panel wider">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>
+      </button>
+    </nav>
+
+    <div class="pane active" id="pane-code">
+      <div class="pane-head">
+        <span id="fileTitle" class="mono">No file selected</span>
+        <div class="seg" id="codeMode">
+          <button data-mode="file" class="on">File</button>
+          <button data-mode="change" disabled>Before vs after</button>
+        </div>
+        <span class="spacer"></span>
+        <button class="btn small hidden" id="simBtn">Run this test</button>
+        <button class="btn small hidden" id="waveBtn">Show waveform</button>
+      </div>
+      <div id="codeNote" class="code-note hidden"></div>
+      <div id="codeView" class="code"><p class="muted pad">Select a file on the left.</p></div>
+      <pre id="simLog" class="simlog hidden"></pre>
+    </div>
+
+    <div class="pane" id="pane-wave">
+      <div class="pane-head wrap">
+        <select id="tbSelect" aria-label="Testbench"></select>
+        <div class="seg" id="waveMode">
+          <button data-mode="original">Before fix</button>
+          <button data-mode="current" class="on">Now</button>
+          <button data-mode="compare">Compare</button>
+        </div>
+        <select id="radixSelect" aria-label="Number format">
+          <option value="hex">hex</option><option value="dec">dec</option><option value="bin">bin</option>
+        </select>
+        <div class="seg">
+          <button id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button>
+          <button id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button>
+        </div>
+        <button class="btn small" id="sigBtn">Signals</button>
+        <span class="spacer"></span>
+        <a class="btn small" id="vcdLink" href="#" download title="Save this waveform as a VCD file for GTKWave">VCD</a>
+      </div>
+      <div id="sigPanel" class="sigpanel hidden"></div>
+      <div id="waveStatus" class="wave-status">Open a design to see its waveform.</div>
+      <div id="scope" class="scope"></div>
+      <div id="driverBox" class="driver hidden"></div>
+    </div>
+
+    <div class="pane" id="pane-proof">
+      <div class="pane-head">
+        <span>Formal proof against the engineer's properties</span>
+        <span class="spacer"></span>
+        <button class="btn small" id="proofOrig">Prove before fix</button>
+        <button class="btn small" id="proofRun">Prove now</button>
+      </div>
+      <div id="proofView" class="proof"><p class="muted">The proof checks every possible input sequence, not just the test's. Run it here, or watch the assistant run it.</p></div>
+    </div>
+
+    <div class="pane" id="pane-results">
+      <div class="pane-head">
+        <span>Evaluation results on this computer</span>
+        <span class="spacer"></span>
+        <a class="btn small" id="dashLink" target="_blank" rel="noopener">Open full dashboard</a>
+      </div>
+      <div id="resultsView" class="results"></div>
+    </div>
+  </section>
+</div>
+
+<dialog id="settingsDlg">
+  <form method="dialog">
+    <h3>Settings</h3>
+    <p class="muted">Keys are saved only in this project's <code>.env</code> file and are never shown again. A model on this computer needs no key.</p>
+    <label>OpenAI API key <input id="openaiKey" type="password" placeholder="sk-…" autocomplete="off"></label>
+    <label>Anthropic API key <input id="anthropicKey" type="password" placeholder="sk-ant-…" autocomplete="off"></label>
+    <label>NVIDIA API key, for hosted open models (free at build.nvidia.com) <input id="nvidiaKey" type="password" placeholder="nvapi-…" autocomplete="off"></label>
+    <label>Your own model server, e.g. a rented GPU <input id="customUrl" placeholder="http://your-server:8000/v1" autocomplete="off"></label>
+    <label>Key for your server (optional) <input id="customKey" type="password" autocomplete="off"></label>
+    <div id="toolStatus" class="tool-status"></div>
+    <div class="dlg-row"><button class="btn" value="cancel">Close</button><button class="btn primary" id="saveSettings">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="memoryDlg">
+  <form method="dialog">
+    <h3>What the agent remembers</h3>
+    <p class="muted">One short lesson is kept after each verified fix. Delete anything you don't want it to use.</p>
+    <ul id="memoryList" class="memory"></ul>
+    <div class="dlg-row"><button class="btn deny" id="memClear">Forget everything</button><button class="btn" value="cancel">Close</button></div>
+  </form>
+</dialog>
+
+<div id="tip" class="tip hidden" role="tooltip"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

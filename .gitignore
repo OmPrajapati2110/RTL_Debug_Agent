@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+/runs/
+memory/memory.json
+.pytest_cache/
+*.vvp
+demo_runs/

@@ -1,0 +1,25 @@
+{
+ "run_id": "20261108-145426-5af1cb",
+ "request": "The branch predictor block is acting weird, can you sort it out?",
+ "workspace": "/private/var/folders/6j/j9kncqz1507dd8p0hgblnds00000gn/T/tmp79vvvwvs/workspace",
+ "variant": "baseline",
+ "messages": [],
+ "step": 1,
+ "cost_usd": 0.0,
+ "input_tokens": 1006,
+ "output_tokens": 938,
+ "elapsed_s": 19.695247888565063,
+ "status": "blocked",
+ "summary": "baseline: wrote rtl/bp2bit.v; re-run results ['FAILED']. The reset condition initializes `state` to 0 instead of the expected weak\u2011not\u2011taken value 1, causing mismatches in the simulation.",
+ "approvals": {},
+ "completed_actions": {
+  "2c110b06e2b1325a": "{\"ok\": true, \"path\": \"rtl/bp2bit.v\", \"bytes\": 606}"
+ },
+ "pending_action": null,
+ "denials": 0,
+ "tool_errors": 0,
+ "no_tool_replies": 0,
+ "last_write_step": -1,
+ "last_sim_pass_step": -1,
+ "sessions": 1
+}

@@ -1,0 +1,32 @@
+{
+ "run_id": "20261202-231911-64449d",
+ "request": "The pipeline register stalls even when it is empty, so throughput is halved. Please fix it.",
+ "workspace": "/private/var/folders/6j/j9kncqz1507dd8p0hgblnds00000gn/T/tmpp_vwfyek/workspace",
+ "variant": "baseline",
+ "messages": [],
+ "step": 1,
+ "cost_usd": 0.0002585,
+ "input_tokens": 1200,
+ "output_tokens": 277,
+ "elapsed_s": 2.504516124725342,
+ "status": "fixed",
+ "summary": "baseline: wrote rtl/pipe_reg.v; re-run results ['PASSED']. in_ready was tied only to out_ready, preventing an empty register from accepting data unless the downstream was ready. Deriving readiness from emptiness or downstream acceptance enables correct buffering and full-throughput replacement while preserving stalled data.",
+ "approvals": {},
+ "completed_actions": {
+  "1946d6a7e23afe88": "{\"ok\": true, \"path\": \"rtl/pipe_reg.v\", \"bytes\": 770}"
+ },
+ "pending_action": null,
+ "denials": 0,
+ "tool_errors": 0,
+ "no_tool_replies": 0,
+ "last_write_step": -1,
+ "last_sim_pass_step": -1,
+ "sim_runs_ok": 0,
+ "sim_errors": 0,
+ "sessions": 1,
+ "formal_runs": 0,
+ "last_formal_result": "",
+ "last_formal_pass_step": -1,
+ "regression_tests": 0,
+ "regression_valid": false
+}

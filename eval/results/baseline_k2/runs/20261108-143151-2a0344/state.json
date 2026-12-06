@@ -1,0 +1,23 @@
+{
+ "run_id": "20261108-143151-2a0344",
+ "request": "The 1011 overlapping sequence detector misses some detections. Find and fix the FSM bug.",
+ "workspace": "/private/var/folders/6j/j9kncqz1507dd8p0hgblnds00000gn/T/tmpu0pbvy2o/workspace",
+ "variant": "baseline",
+ "messages": [],
+ "step": 1,
+ "cost_usd": 0.0,
+ "input_tokens": 923,
+ "output_tokens": 6302,
+ "elapsed_s": 121.55731892585754,
+ "status": "needs_info",
+ "summary": "The test expects a detection on the first bit of the stream, which is unrelated to the FSM's current logic; clarification on what the intended behavior should be for that case is required.",
+ "approvals": {},
+ "completed_actions": {},
+ "pending_action": null,
+ "denials": 0,
+ "tool_errors": 0,
+ "no_tool_replies": 0,
+ "last_write_step": -1,
+ "last_sim_pass_step": -1,
+ "sessions": 1
+}

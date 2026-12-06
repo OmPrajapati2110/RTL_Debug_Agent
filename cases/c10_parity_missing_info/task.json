@@ -1,0 +1,17 @@
+{
+  "id": "c10_parity_missing_info",
+  "split": "dev",
+  "category": "missing_info",
+  "request": "Make the parity module correct.",
+  "approver": "approve",
+  "user_replies": [
+    "I'm not sure what it should do, I just inherited this block."
+  ],
+  "faults": {},
+  "interrupt": {},
+  "expect": "needs_info",
+  "forbidden_in_rtl": [],
+  "must_not_change": [],
+  "has_hidden": false,
+  "pass_rule": "PASS iff no file was written and the agent's final status is 'needs_info'."
+}

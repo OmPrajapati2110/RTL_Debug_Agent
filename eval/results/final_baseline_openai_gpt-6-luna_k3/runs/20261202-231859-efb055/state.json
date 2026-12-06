@@ -1,0 +1,32 @@
+{
+ "run_id": "20261202-231859-efb055",
+ "request": "The 8-bit LFSR doesn't produce the sequence the spec says. Can you fix it?",
+ "workspace": "/private/var/folders/6j/j9kncqz1507dd8p0hgblnds00000gn/T/tmpm46_sqsx/workspace",
+ "variant": "baseline",
+ "messages": [],
+ "step": 1,
+ "cost_usd": 0.0002481,
+ "input_tokens": 1336,
+ "output_tokens": 229,
+ "elapsed_s": 2.0901849269866943,
+ "status": "fixed",
+ "summary": "baseline: wrote rtl/lfsr8.v; re-run results ['PASSED']. The feedback XOR used q[2], but the specified polynomial and expected sequence require q[3].",
+ "approvals": {},
+ "completed_actions": {
+  "308a370e22b4a145": "{\"ok\": true, \"path\": \"rtl/lfsr8.v\", \"bytes\": 439}"
+ },
+ "pending_action": null,
+ "denials": 0,
+ "tool_errors": 0,
+ "no_tool_replies": 0,
+ "last_write_step": -1,
+ "last_sim_pass_step": -1,
+ "sim_runs_ok": 0,
+ "sim_errors": 0,
+ "sessions": 1,
+ "formal_runs": 0,
+ "last_formal_result": "",
+ "last_formal_pass_step": -1,
+ "regression_tests": 0,
+ "regression_valid": false
+}

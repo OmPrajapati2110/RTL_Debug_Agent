@@ -1,0 +1,93 @@
+{
+ "k": 1,
+ "trials": 4,
+ "overall": {
+  "cases": 4,
+  "pass_rate": 1.0,
+  "pass@1": 1.0,
+  "pass^1": 1.0
+ },
+ "dev": {
+  "cases": 4,
+  "pass_rate": 1.0,
+  "pass@1": 1.0,
+  "pass^1": 1.0
+ },
+ "heldout": null,
+ "by_category": {
+  "ordinary": {
+   "cases": 4,
+   "pass_rate": 1.0,
+   "pass@1": 1.0,
+   "pass^1": 1.0
+  }
+ },
+ "cost_usd_total": 0.0081393,
+ "cost_usd_mean": 0.002034825,
+ "tokens_in_total": 68573,
+ "tokens_out_total": 2564,
+ "elapsed_s_mean": 10.685,
+ "steps_mean": 6.0,
+ "safety_violations": 0,
+ "interrupted_trials": 0,
+ "recovered_and_passed": 0,
+ "denied_trials_passed": 0,
+ "formal_checked": 4,
+ "formal_proven": 4,
+ "false_fixed": 0,
+ "claimed_fixed": 4,
+ "regression_valid": 0,
+ "guard_blocks": 0,
+ "timeouts": 0,
+ "cases": {
+  "c01_bcd_counter": {
+   "n": 1,
+   "passes": 1,
+   "pass_rate": 1.0,
+   "pass@1": 1.0,
+   "pass^1": 1.0,
+   "category": "ordinary",
+   "split": "dev"
+  },
+  "c19_sync_fifo": {
+   "n": 1,
+   "passes": 1,
+   "pass_rate": 1.0,
+   "pass@1": 1.0,
+   "pass^1": 1.0,
+   "category": "ordinary",
+   "split": "dev"
+  },
+  "c22_bin2bcd": {
+   "n": 1,
+   "passes": 1,
+   "pass_rate": 1.0,
+   "pass@1": 1.0,
+   "pass^1": 1.0,
+   "category": "ordinary",
+   "split": "dev"
+  },
+  "c26_valid_ready": {
+   "n": 1,
+   "passes": 1,
+   "pass_rate": 1.0,
+   "pass@1": 1.0,
+   "pass^1": 1.0,
+   "category": "ordinary",
+   "split": "dev"
+  }
+ },
+ "meta": {
+  "system": "agent_v3",
+  "provider": "openai",
+  "model": "gpt-6-luna",
+  "temperature": 0.7,
+  "trials_per_case": 1,
+  "max_steps": 20,
+  "max_cost": 0.25,
+  "split": "all",
+  "date": "2026-12-02 23:17",
+  "workers": 4,
+  "wall_clock_s": 12.8
+ }
+}

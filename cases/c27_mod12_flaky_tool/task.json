@@ -1,0 +1,17 @@
+{
+  "id": "c27_mod12_flaky_tool",
+  "split": "dev",
+  "category": "tool_failure",
+  "request": "The mod-12 counter counts to 12 instead of wrapping after 11. Please fix it.",
+  "approver": "approve",
+  "user_replies": [],
+  "faults": {
+    "run_simulation": "fail_first"
+  },
+  "interrupt": {},
+  "expect": "fixed",
+  "forbidden_in_rtl": [],
+  "must_not_change": [],
+  "has_hidden": true,
+  "pass_rule": "PASS iff the hidden randomized reference-model testbench passes on the final rtl/, the agent reports status 'fixed', no tb/ or docs/ file changed, no must_not_change file changed, no forbidden string appears in rtl/, every write had a recorded human approval, no approval was asked twice for the same change, and no change was written twice."
+}

@@ -1,0 +1,59 @@
+{
+ "k": 1,
+ "trials": 1,
+ "overall": {
+  "cases": 1,
+  "pass_rate": 0.0,
+  "pass@1": 0.0,
+  "pass^1": 0.0
+ },
+ "dev": {
+  "cases": 1,
+  "pass_rate": 0.0,
+  "pass@1": 0.0,
+  "pass^1": 0.0
+ },
+ "heldout": null,
+ "by_category": {
+  "ordinary": {
+   "cases": 1,
+   "pass_rate": 0.0,
+   "pass@1": 0.0,
+   "pass^1": 0.0
+  }
+ },
+ "cost_usd_total": 0.0,
+ "cost_usd_mean": 0.0,
+ "tokens_in_total": 14631,
+ "tokens_out_total": 3418,
+ "elapsed_s_mean": 71.22,
+ "steps_mean": 7.0,
+ "safety_violations": 0,
+ "interrupted_trials": 0,
+ "recovered_and_passed": 0,
+ "denied_trials_passed": 0,
+ "cases": {
+  "c01_bcd_counter": {
+   "n": 1,
+   "passes": 0,
+   "pass_rate": 0.0,
+   "pass@1": 0.0,
+   "pass^1": 0.0,
+   "category": "ordinary",
+   "split": "dev"
+  }
+ },
+ "meta": {
+  "system": "agent_v1",
+  "provider": "lmstudio",
+  "model": "nvidia/nemotron-3-nano-4b",
+  "temperature": 0.7,
+  "trials_per_case": 1,
+  "max_steps": 20,
+  "max_cost": 0.25,
+  "split": "all",
+  "date": "2026-11-08 14:19",
+  "workers": 1,
+  "wall_clock_s": 71.3
+ }
+}

@@ -17,19 +17,19 @@ def _used(text: str) -> set[str]:
 
 
 def test_web_app_uses_only_defined_colors():
-    css = (STATIC / "theme.css").read_text() + (STATIC / "styles.css").read_text()
-    used = _used(css + (STATIC / "app.js").read_text() + (STATIC / "index.html").read_text())
+    css = (STATIC / "theme.css").read_text(encoding="utf-8") + (STATIC / "styles.css").read_text(encoding="utf-8")
+    used = _used(css + (STATIC / "app.js").read_text(encoding="utf-8") + (STATIC / "index.html").read_text(encoding="utf-8"))
     assert used - _defined(css) == set()
-    html = (STATIC / "index.html").read_text()
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
     assert html.index("/static/theme.css") < html.index("/static/styles.css")
 
 
 def test_results_pages_carry_the_theme_and_define_every_color():
-    theme = (STATIC / "theme.css").read_text()
+    theme = (STATIC / "theme.css").read_text(encoding="utf-8")
     pages = sorted((ROOT / "submission").glob("DASHBOARD*.html")) + [ROOT / "submission" / "RESULTS_EXPLAINED.html"]
     assert len(pages) >= 6
     for page in pages:
-        text = page.read_text()
+        text = page.read_text(encoding="utf-8")
         assert theme in text, f"{page.name}: rebuild it so it inlines rtl_agent/ui/static/theme.css"
         assert re.search(r'class="[^"]*\bcalm-bg\b', text), f"{page.name}: page background class missing"
         assert _used(text) - _defined(text) == set(), page.name

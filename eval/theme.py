@@ -8,4 +8,4 @@ from __future__ import annotations
 from pathlib import Path
 
 THEME_FILE = Path(__file__).resolve().parent.parent / "rtl_agent" / "ui" / "static" / "theme.css"
-THEME_CSS = THEME_FILE.read_text()
+THEME_CSS = THEME_FILE.read_text(encoding="utf-8")

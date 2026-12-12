@@ -1,16 +1,15 @@
 """Command-line interface.
 
-  python -m rtl_agent app                                    (RTL Debug Studio: the desktop app)
   python -m rtl_agent run --workspace examples/demo "The counter test fails, please fix it"
   python -m rtl_agent demo c19_sync_fifo --variant v3        (fresh copy of a test case; shows the hidden check after)
   python -m rtl_agent resume <run_id>
   python -m rtl_agent baseline --workspace examples/demo "..."
   python -m rtl_agent memory list | delete <id> | edit <id> "<text>" | clear
+  python -m rtl_agent ui                     (local web app at http://127.0.0.1:8765; works offline)
 """
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 
 from dotenv import load_dotenv
@@ -21,19 +20,8 @@ from .llm import make_model
 from .support import ConsoleApprover, ConsoleUser, Memory
 
 
-def harness_for(a) -> str:
-    """auto: local mode (the small-model harness) for models on this computer, standard otherwise."""
-    h = getattr(a, "harness", "auto") or "auto"
-    if h != "auto":
-        return h
-    provider = (getattr(a, "provider", None) or os.environ.get("RTL_AGENT_PROVIDER", "openai")).lower()
-    return "small" if provider in ("lmstudio", "ollama") else "standard"
-
-
 def main(argv=None):
     load_dotenv()
-    from .verify import ensure_tools_on_path
-    ensure_tools_on_path()
     ap = argparse.ArgumentParser(prog="rtl_agent")
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("run", "baseline"):
@@ -46,7 +34,6 @@ def main(argv=None):
         p.add_argument("--max-steps", type=int, default=20)
         p.add_argument("--max-cost", type=float, default=0.25)
         p.add_argument("--quiet", action="store_true", help="do not print each step")
-        p.add_argument("--harness", default="auto", choices=["auto", "standard", "small"])
     d = sub.add_parser("demo", help="run the agent on a fresh copy of one evaluation case")
     d.add_argument("case", help="case id, e.g. c01_bcd_counter (see cases/)")
     d.add_argument("--provider")
@@ -54,19 +41,23 @@ def main(argv=None):
     d.add_argument("--variant", default="v3", choices=["v1", "v2", "v3"])
     d.add_argument("--max-steps", type=int, default=20)
     d.add_argument("--max-cost", type=float, default=0.25)
-    d.add_argument("--harness", default="auto", choices=["auto", "standard", "small"])
-    g = sub.add_parser("app", help="open RTL Debug Studio (desktop window, or a browser tab)")
-    g.add_argument("--browser", action="store_true", help="use a browser tab instead of a native window")
-    g.add_argument("--port", type=int, default=0)
     r = sub.add_parser("resume")
     r.add_argument("run_id")
     r.add_argument("--provider")
     r.add_argument("--model")
+    u = sub.add_parser("ui", help="open the local web app (browser UI) instead of the terminal")
+    u.add_argument("--port", type=int, default=8765)
+    u.add_argument("--no-browser", action="store_true")
     m = sub.add_parser("memory")
     m.add_argument("action", choices=["list", "delete", "edit", "clear"])
     m.add_argument("id", nargs="?", type=int)
     m.add_argument("text", nargs="?")
     a = ap.parse_args(argv)
+
+    if a.cmd == "ui":
+        from .ui.server import serve
+        serve(a.port, open_browser=not a.no_browser)
+        return 0
 
     if a.cmd == "memory":
         mem = Memory()
@@ -82,10 +73,6 @@ def main(argv=None):
             print("memory cleared")
         return 0
 
-    if a.cmd == "app":
-        from .app.desktop import launch
-        return launch(browser=a.browser, port=a.port)
-
     model = make_model(a.provider, a.model)
     if a.cmd == "demo":
         return demo(a, model)
@@ -96,7 +83,7 @@ def main(argv=None):
         st = run_baseline(model, ConsoleApprover(), a.request, a.workspace,
                           AgentConfig(max_steps=a.max_steps, max_cost_usd=a.max_cost))
     else:
-        cfg = AgentConfig(max_steps=a.max_steps, max_cost_usd=a.max_cost, variant=a.variant, harness=harness_for(a))
+        cfg = AgentConfig(max_steps=a.max_steps, max_cost_usd=a.max_cost, variant=a.variant)
         print(f"RTL debug agent · model {getattr(model, 'model', '?')} · variant {a.variant} · workspace {a.workspace}\n")
         st = Agent(model, ConsoleApprover(), ConsoleUser(), cfg,
                    progress=None if a.quiet else (lambda line: print(line, flush=True))).run(a.request, a.workspace)
@@ -122,7 +109,7 @@ def demo(a, model) -> int:
     print(f"RTL debug agent · model {getattr(model, 'model', '?')} · variant {a.variant}")
     print(f"Case {a.case} ({task['category']}, {task['split']}) · fresh copy in {ws.relative_to(root)}")
     print(f"Request: {task['request']}\n")
-    cfg = AgentConfig(max_steps=a.max_steps, max_cost_usd=a.max_cost, variant=a.variant, harness=harness_for(a))
+    cfg = AgentConfig(max_steps=a.max_steps, max_cost_usd=a.max_cost, variant=a.variant)
     st = Agent(model, ConsoleApprover(), ConsoleUser(), cfg,
                progress=lambda line: print(line, flush=True)).run(task["request"], ws)
     print(f"\nStatus: {st.status}\n{st.summary}")

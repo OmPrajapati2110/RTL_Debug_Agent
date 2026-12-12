@@ -18,6 +18,9 @@ SYSTEMS="${SYSTEMS:-baseline agent_v1 agent_v2 agent_v3}"
 WORKERS="${WORKERS:-4}"
 BUDGET="${BUDGET:-4.50}"          # USD cap across ALL systems (cloud models only)
 TRIAL_TIMEOUT="${TRIAL_TIMEOUT:-600}"
+# Runs from other models / earlier versions, shown only in the dashboard's model comparison table.
+# Default: the first-version Nemotron results. OTHER="" turns it off.
+OTHER="${OTHER-eval/results/baseline_k2 eval/results/agent_v1_k2}"
 
 if [ -d .venv ]; then source .venv/bin/activate; fi
 LOG="eval/results/final_run_$(date +%Y%m%d-%H%M).log"
@@ -67,10 +70,11 @@ done
 echo; echo "== comparison"
 DIRS=$(ls -d eval/results/final_*_${PROVIDER}_${SAFE_MODEL}_k${K} 2>/dev/null)
 python -m eval.run_eval --compare $DIRS
-if [ "$PROVIDER" = "openai" ] && [ "$SAFE_MODEL" = "gpt-6-luna" ]; then
-  bash scripts/make_dashboard.sh            # the main dashboard: Luna, plus every other model in its own table
+OTHER_DIRS=""
+for d in $OTHER; do if [ -f "$d/trials.jsonl" ]; then OTHER_DIRS="$OTHER_DIRS $d"; fi; done
+if [ -n "$OTHER_DIRS" ]; then
+  python -m eval.make_dashboard $DIRS --other $OTHER_DIRS --out submission/DASHBOARD.html
 else
-  python -m eval.make_dashboard $DIRS --out "submission/DASHBOARD_${PROVIDER}_${SAFE_MODEL}.html"
-  bash scripts/make_dashboard.sh            # keeps Luna as the main run; adds this model to the comparison table
+  python -m eval.make_dashboard $DIRS --out submission/DASHBOARD.html
 fi
 echo; echo "Done. Total spent: \$$(spent). Open submission/DASHBOARD.html. Log: $LOG"

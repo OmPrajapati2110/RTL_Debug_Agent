@@ -12,7 +12,6 @@ from pathlib import Path
 from .llm import ModelReply
 from .mcp_client import MCPToolClient, MCPToolError
 from .mcp_server import approval_token
-from .harness import SMALL_PROMPT, coerce_args, compact_messages, facts_note, phase_tools, repair_tool_calls
 from .support import Memory, RunState, Trace, make_diff, screen_injection, wrap_untrusted
 
 SYSTEM_PROMPT = """You are an RTL debugging agent for a digital-verification engineer.
@@ -47,6 +46,17 @@ Extra verification tools (use them like a DV engineer):
   "fixed" after the simulation PASSES and run_formal says PROVEN on the final design.
 - add_regression_test(name, content): optionally save your own small self-checking testbench under agent_tests/.
   A good regression test FAILS on the original design and PASSES on your fix; the tool tells you both results."""
+
+REPRODUCE_PROMPT = """
+
+No testbench is given for this design (tb/ is empty); the request is a bug report. Work like a DV engineer:
+1. Read the design and the bug report. Do not call run_simulation (there is nothing under tb/).
+2. Reproduce the bug first: write a small self-checking testbench with add_regression_test that drives the
+   scenario from the report and prints TEST PASSED or TEST FAILED. It must FAIL on the original design: before
+   you change anything, FAILED on both the original and the current design means the bug is reproduced.
+3. Fix the design with propose_patch, then call add_regression_test again with the same test. You can report
+   "fixed" only when it FAILS on the original design and PASSES on your fix. If the report lists several issues,
+   check each of them."""
 
 TOOLS = [
     {"name": "list_files", "description": "List workspace files and which are writable.",
@@ -115,13 +125,14 @@ class AgentConfig:
     max_denials: int = 2
     variant: str = "v1"            # "v1" first version; "v2" adds the verify-before-finish guard;
                                    # "v3" = v2 + waveform, formal proof and regression-test tools (proof required)
+    reproduce_first: bool = False  # v3, no testbench given (CVDP bug reports): the agent's own regression test must
+                                   # reproduce the bug before a patch and pass after it, in place of tb/ simulation
     runs_dir: str = "runs"
     use_memory: bool = True
     # eval-only interruption hooks (simulated crash):
     interrupt_after_step: int | None = None        # crash after the checkpoint of step N
     interrupt_after_write: bool = False            # crash after a write lands but before it is recorded
     extra_env: dict = field(default_factory=dict)  # passed to the MCP server (faults, action log)
-    harness: str = "standard"      # "small" = local mode for small models (see harness.py); cloud runs keep "standard"
 
 
 class SimulatedCrash(Exception):
@@ -165,10 +176,9 @@ def validate_args(name: str, args) -> str | None:
 
 class Agent:
     def __init__(self, model, approver, user, config: AgentConfig | None = None, memory: Memory | None = None,
-                 progress=None, listener=None):
+                 progress=None):
         self.model, self.approver, self.user = model, approver, user
         self.progress = progress  # optional callable(str): one line per step, for the console
-        self.listener = listener  # optional callable(dict): every trace event, for the desktop app's live view
         self.cfg = config or AgentConfig()
         self.memory = memory or Memory()
 
@@ -189,8 +199,7 @@ class Agent:
     def _drive(self, st: RunState, resumed: bool = False) -> RunState:
         rdir = Path(self.cfg.runs_dir) / st.run_id
         rdir.mkdir(parents=True, exist_ok=True)
-        self.state_path, self.trace = rdir / "state.json", Trace(rdir / "trace.jsonl", self.listener)
-        self.small = self.cfg.harness == "small"
+        self.state_path, self.trace = rdir / "state.json", Trace(rdir / "trace.jsonl")
         self.key = secrets.token_hex(16)  # approval secret shared only between this loop and the MCP server
         orig = rdir / "orig_rtl"
         if not orig.exists() and (Path(st.workspace) / "rtl").exists():
@@ -201,11 +210,11 @@ class Agent:
         st.status = "running"
         t0 = time.time()
         self.trace.log("session_start", run_id=st.run_id, resumed=resumed, session=st.sessions,
-                       variant=st.variant, model=getattr(self.model, "model", "?"), harness=self.cfg.harness,
+                       variant=st.variant, model=getattr(self.model, "model", "?"),
                        limits={"max_steps": self.cfg.max_steps, "max_cost_usd": self.cfg.max_cost_usd})
         mem_text = self.memory.as_prompt() if self.cfg.use_memory else ""
-        base = SMALL_PROMPT if self.small else SYSTEM_PROMPT
-        system = base + (VERIFY_PROMPT if st.variant == "v3" else "") + mem_text
+        system = SYSTEM_PROMPT + (VERIFY_PROMPT if st.variant == "v3" else "") \
+            + (REPRODUCE_PROMPT if self._reproduce(st) else "") + mem_text
         try:
             with MCPToolClient(env) as tools:
                 self.tools = tools
@@ -244,18 +253,7 @@ class Agent:
         return st
 
     def _step(self, st: RunState, system: str):
-        tools = tools_for(st.variant)
-        if self.small:  # local mode: fewer tools early, a short history, and a reminder of the facts
-            tools = phase_tools(tools, st)
-            reply: ModelReply = self.model.complete(system + facts_note(st), compact_messages(st.messages), tools)
-            if not reply.tool_calls and reply.text:
-                fixed = repair_tool_calls(reply.text, [t["name"] for t in tools])
-                if fixed:
-                    reply.tool_calls = fixed
-                    self.trace.log("harness_repair", step=st.step + 1, kind="tool call written as text",
-                                   notes=[f"read as {fixed[0]['name']}"])
-        else:
-            reply = self.model.complete(system, st.messages, tools)
+        reply: ModelReply = self.model.complete(system, st.messages, tools_for(st.variant))
         st.step += 1
         st.cost_usd += reply.cost_usd
         st.input_tokens += reply.input_tokens
@@ -290,11 +288,6 @@ class Agent:
 
     def _dispatch(self, st: RunState, tc: dict):
         name, args = tc["name"], tc["arguments"]
-        if self.small and name in TOOL_SCHEMAS:
-            args, notes = coerce_args(name, args, TOOL_SCHEMAS[name], st.workspace)
-            if notes:
-                tc["arguments"] = args
-                self.trace.log("harness_repair", step=st.step, kind="argument fix", tool=name, notes=notes)
         t0 = time.time()
         hits, src, out = [], "", ""
         err = validate_args(name, args)
@@ -310,12 +303,6 @@ class Agent:
         try:
             if name in EXTERNAL_TOOLS:
                 out = self.tools.call(name, args, timeout=200 if name == "run_formal" else 60)
-                if self.listener:  # full tool output for the app's views; not written to the trace
-                    try:
-                        self.listener({"event": "tool_output", "step": st.step, "name": name,
-                                       "args": dict(args), "raw": out})
-                    except Exception:
-                        pass
                 if name == "run_formal":
                     res = json.loads(out)
                     st.formal_runs += 1
@@ -329,6 +316,12 @@ class Agent:
                     st.regression_tests += 1
                     if res.get("valid_regression_test"):
                         st.regression_valid = True
+                    if res.get("on_original_design") == "FAILED":
+                        st.regression_repro = True       # the bug is reproduced by the agent's own test
+                    if res.get("valid_regression_test") and st.last_write_step <= st.step:
+                        st.last_regression_pass_step = st.step
+                    elif res.get("on_current_design") != "PASSED":
+                        st.last_regression_pass_step = -1
                     self.trace.log("regression_test", step=st.step, path=res.get("path"),
                                    before=res.get("on_original_design"), after=res.get("on_current_design"),
                                    valid=res.get("valid_regression_test"))
@@ -379,7 +372,12 @@ class Agent:
 
     def _propose_patch(self, st: RunState, args: dict) -> str:
         path, content, reason = args["path"], args["content"], args["reason"]
-        if self.cfg.variant in ("v2", "v3") and st.sim_runs_ok == 0:
+        if self._reproduce(st) and not st.regression_repro:
+            # no testbench: the bug must be reproduced by the agent's own test before any change
+            self.trace.log("guard", detail="propose_patch rejected: the bug has not been reproduced by a regression test")
+            return ("REJECTED: no testbench is given for this design. First reproduce the bug: write a self-checking "
+                    "testbench with add_regression_test that FAILS on the original design, then propose the fix.")
+        if self.cfg.variant in ("v2", "v3") and st.sim_runs_ok == 0 and not self._reproduce(st):
             # v2 verification guard, part 1: never write a change that cannot be verified
             self.trace.log("guard", detail="propose_patch rejected: the simulator has not run successfully in this run",
                            sim_errors=st.sim_errors)
@@ -387,7 +385,8 @@ class Agent:
                 return ("REJECTED: the simulator has failed every time in this run, so no change can be verified. "
                         "Do not write unverified changes. Retry run_simulation, or finish with status 'blocked' and "
                         "describe the fix you would make.")
-            return "REJECTED: run the testbench with run_simulation first, so the failure is observed before any change."
+            return ("REJECTED: nothing was written. Run the testbench with run_simulation first, so the failure is "
+                    "observed before any change, then propose the change again.")
         key = hashlib.sha256(f"{path}\n{content}".encode()).hexdigest()[:16]
         if key in st.completed_actions:
             self.trace.log("idempotent_skip", key=key, path=path)
@@ -423,6 +422,7 @@ class Agent:
         st.pending_action = None
         st.last_write_step = st.step
         st.last_sim_pass_step = -1
+        st.last_regression_pass_step = -1
         st.save(self.state_path)
         self.trace.log("action_done", key=key, path=path)
 
@@ -454,7 +454,16 @@ class Agent:
         status = args["status"]
         if status == "fixed" and self.cfg.variant in ("v2", "v3"):
             # v2 verification guard, part 2: refuse to declare success unless a simulation PASSED after the last write
-            if not st.completed_actions or st.last_sim_pass_step < st.last_write_step:
+            if not st.completed_actions:
+                self.trace.log("guard", detail="finish(fixed) rejected: the design was never changed")
+                return ("REJECTED: you cannot report 'fixed': nothing has been written in this run, so the design is "
+                        "unchanged (a REJECTED or DENIED propose_patch writes nothing). Fix the design with "
+                        "propose_patch first.")
+            if self._reproduce(st) and st.last_regression_pass_step < st.last_write_step:
+                self.trace.log("guard", detail="finish(fixed) rejected: no valid regression test after last write")
+                return ("REJECTED: you cannot report 'fixed' yet. Call add_regression_test again with your test: it "
+                        "must FAIL on the original design and PASS on the current one (fix further if it does not).")
+            if not self._reproduce(st) and st.last_sim_pass_step < st.last_write_step:
                 self.trace.log("guard", detail="finish(fixed) rejected: no passing simulation after last write")
                 return ("REJECTED: you cannot report 'fixed' yet. No simulation has PASSED since the last approved "
                         "write. Run the testbench (and fix further if needed) first.")
@@ -472,6 +481,9 @@ class Agent:
             rec = self.memory.add(args["fix_note"], files, st.run_id)
             self.trace.log("memory_write", record=rec)
         return "Run finished."
+
+    def _reproduce(self, st: RunState) -> bool:
+        return self.cfg.reproduce_first and st.variant == "v3"
 
     def _proof_required(self, st: RunState) -> bool:
         from .verify import formal_available

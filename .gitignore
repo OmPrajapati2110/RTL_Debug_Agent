@@ -8,3 +8,7 @@ memory/memory.json
 .pytest_cache/
 *.vvp
 demo_runs/
+.DS_Store
+cases_cvdp/
+ui_runs/
+harness2_export/

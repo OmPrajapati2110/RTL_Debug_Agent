@@ -26,7 +26,7 @@ PY=.venv/bin/python; [ -x "$PY" ] || PY=python3
 $PY scripts/build_submission.py || true
 
 git add -A
-git -c user.name="${GIT_NAME:-Om Prajapati}" -c user.email="${GIT_EMAIL:-$(git config user.email)}" \
+git -c user.name="${GIT_NAME:-Om Prajapati}" -c user.email="${GIT_EMAIL:-oprajapa@usc.edu}" \
     commit -q -m "First version submission: application, 23 cases, evaluation results, docs" || echo "(nothing new to commit)"
 git tag -f "$TAG" >/dev/null
 git push -u origin HEAD

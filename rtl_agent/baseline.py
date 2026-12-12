@@ -97,7 +97,8 @@ def run_baseline(model, approver, request: str, workspace: str | Path, config: A
                         results = [json.loads(r).get("result") if not r.startswith("ERROR") else "ERROR"
                                    for r in (call(tools, "run_simulation", {"testbench": tb}) for tb in tbs)]
                         passed = bool(results) and all(r == "PASSED" for r in results)
-                        st.status = "fixed" if passed else "blocked"
+                        # no testbench at all (CVDP bug reports): the baseline cannot check, it reports its patch
+                        st.status = "fixed" if passed or not tbs else "blocked"
                         st.summary = f"baseline: wrote {path}; re-run results {results}. {plan.get('reason', '')}"
     except SimulatedCrash as e:
         st.status, st.summary = "interrupted", repr(e)

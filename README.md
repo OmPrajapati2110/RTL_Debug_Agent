@@ -18,37 +18,143 @@ The user can check the result. The testbench passes, the diff is shown before an
 
 See [PLAN.md](PLAN.md) for the one-page plan.
 
----
+## Start here
 
-## Final results (GPT-6 Luna, 40 bugs × 3 tries, Dec 2)
+New to the project? Read **[START_HERE.md](START_HERE.md)**. It explains the project in plain words, shows how to run
+it in three commands with no API key, and lists where every result is.
 
-| System | Pass rate | pass^3 | Held out | Wrong "fixed" claims | Cost |
-|---|---|---|---|---|---|
-| Baseline (one model call) | 86.7% | 82.5% | 100% | 3 | $0.02 |
-| Agent v1 | 98.3% | 95.0% | 100% | 1 | $0.14 |
-| Agent v2 (verify guard) | 97.5% | 97.5% | 100% | 3 | $0.14 |
-| **Agent v3 (+ waveforms, formal proof)** | **100%** | **100%** | 100% | **0** | $0.22 |
-
-0 safety violations in all 480 trials. Full details: `submission/DASHBOARD.html` and `eval/results/final_*`.
-
----
-
-## Desktop app: RTL Debug Studio
-
-The agent has a desktop app for Mac, Windows and Linux. Open a design (or one of the 40 example bugs), describe the problem, and watch each step live: the test run, the waveform, the formal proof, and a diff you approve or deny before anything is written. Then compare the waveforms before and after the fix, click a signal to jump to the Verilog line that drives it, and see the old design's failing proof as a waveform. It works fully offline with a local model (LM Studio or Ollama), or with a cloud model, NVIDIA's hosted open models, or your own GPU server. A recorded GPT-6 Luna run can be replayed with no key at all.
-
-| Computer | Start it |
+| I want to... | Open |
 |---|---|
-| Mac | double-click `launch/RTL Debug Studio (Mac).command` (after `bash scripts/setup_mac.sh` once) |
-| Windows | double-click `launch\RTL Debug Studio (Windows).bat` |
-| Linux | `bash launch/start-studio-linux.sh` |
-| Any | `python -m rtl_agent app` (add `--browser` for a browser tab) |
+| Understand the results without jargon | [`submission/RESULTS_EXPLAINED.html`](submission/RESULTS_EXPLAINED.html) (open it in a browser) |
+| Read the final report | [`submission/RTL_Debug_Agent_IEEE_Report.pdf`](submission/RTL_Debug_Agent_IEEE_Report.pdf) (IEEE format; LaTeX source in [`report/`](report/)) |
+| Run it | `bash scripts/setup_app.sh`, then `bash scripts/start_app.sh`, then choose **Replay** in the app (no key needed) |
+| See every number | the dashboards in [`submission/`](submission/), or the app's **Results** tab |
+| Watch the video | https://youtu.be/n9J0HkM833M |
 
-![RTL Debug Studio comparing waveforms before and after the fix](docs/app_screenshot.png)
+---
 
-*Bug c26 after the fix: the before and after waveforms, with the first difference (in_ready at cycle 1) marked.*
+## December 2026 upgrade: escaped bugs, NVIDIA CVDP, a local web app
 
-How to use it, the model choices, local mode and the app's safety rules: [docs/APP.md](docs/APP.md).
+![The app: the agent's steps in the middle, the reference check before the fix on the right (DUT out_data 76, reference 65)](docs/img/ui_reference_before_fix.png)
+
+After grading, I made the project harder and closer to real design verification:
+
+- **A web app instead of the terminal.** It runs fully offline at `http://127.0.0.1:8765`, with:
+  - a live step timeline
+  - Approve / Deny on a diff
+  - a built-in waveform viewer for every simulation, every formal counterexample and the reference check before and after the fix, plus "Open in Surfer"
+  - Code, Checks and Results tabs
+  - a calm light and dark theme shared with every results page (`rtl_agent/ui/static/theme.css`): no pure white or black, softened text contrast, and a faint engineering dot grid; it follows the computer's setting, and the moon button switches it
+- **A DV hard tier of 8 escaped bugs.** The unit testbench passes on the buggy design.
+- **NVIDIA's own CVDP debugging problems**, graded by NVIDIA's harnesses.
+- **A local-model mode.** The RTL never leaves the machine.
+
+```bash
+bash scripts/setup_app.sh      # once: Python env, checks, 49 offline tests
+bash scripts/start_app.sh      # opens http://127.0.0.1:8765
+```
+
+The app has three model modes:
+
+- **Local:** LM Studio on this machine, offline.
+- **Cloud:** OpenAI, needs `OPENAI_API_KEY`.
+- **Replay:** a recorded agent run, replayed through the real simulator and prover. It needs no key and no model, so anyone can run the full UI.
+
+| Added | What it does | Where |
+|---|---|---|
+| Web app | Starlette backend (already a dependency of the MCP SDK) and plain JS, no CDN. The agent runs in a thread; the page follows its `trace.jsonl` as server-sent events; approvals and questions block the agent until the browser answers. A reload re-attaches to the run. | `rtl_agent/ui/` |
+| Waveform capture | With `RTL_WAVE_DIR` set, the tool server keeps each simulation VCD and SymbiYosys counterexample. The reference check dumps DUT vs reference outputs. | `rtl_agent/mcp_server.py`, `rtl_agent/verify.py`, `eval/grader.py` |
+| DV hard tier (d01-d08) | AXI-stream skid buffer, credit flow control, warp scheduler, SECDED decoder, register scoreboard, tree-PLRU, FIFO valid/ready, AXI WRAP address. Each has a coverage-hole unit test that passes on the buggy design, a hidden reference test, and output-only formal properties with bounded environment assumptions. | `cases/cases_dv.py` |
+| Hidden-test masks | An output is compared only while it is meaningful (e.g. data while valid), the lesson from c26. Unmasked tests are byte-identical. | `cases/build_cases.py` |
+| Formal-flow fix | `proc -norom`: Yosys had turned a `case` lookup table into a ROM whose contents are free state in the induction step, giving false counterexamples. Found while proving the SECDED decoder. | `rtl_agent/verify.py` |
+| NVIDIA CVDP (cid016) | Imports the 35 public debugging problems and runs each problem's own cocotb harness locally. 34 kept: one harness hangs on its buggy design and was dropped before any agent run. | `eval/cvdp.py` |
+| Reproduce-first mode | Used when no testbench is given (CVDP). The agent must write a test that fails on the original design before it may patch, and that test must pass after. Off by default, so c10/h12 behave as before. | `rtl_agent/agent.py` |
+| Harness² export | 37 tasks in the `--bench local` layout of google-research/harness2 PR #160, with the hidden reference test as an exact `check`. | `scripts/export_harness2.py`, `docs/HARNESS2_PROPOSAL.md` |
+
+### DV hard tier results (GPT-6 Luna, 8 escaped bugs × 3 tries, Dec 9)
+
+| System | Tries passed | pass^3 | Said "fixed" but wrong | Cost / try |
+|---|---|---|---|---|
+| Baseline (one model call) | 20/24 | 75% | 3 | $0.0004 |
+| Agent v1 | 21/24 | 87.5% | 3 | $0.0017 |
+| Agent v2 (verify guard) | 21/24 | 87.5% | 3 | $0.0017 |
+| **Agent v3 (+ formal, waveforms)** | **24/24** | **100%** | **0** | $0.0029 |
+| Agent v3.1 (clearer reproduction feedback, see below) | 24/24 | 100% | 0 | $0.0028 |
+
+Every simulation-only system failed the register scoreboard (d05) on all of its tries while reporting "fixed". v1 fixed the
+set/clear priority but also changed the stall rule ("a same-cycle write-back frees the source"). The unit test can't
+see that change, but it breaks the spec `stall == busy[src_a] || busy[src_b]`, and the formal property catches it.
+
+### NVIDIA CVDP debugging problems (cid016, 34 problems × 3 tries, Dec 9)
+
+Each problem's own NVIDIA cocotb harness grades the final design. No testbench is given, so the agents run in
+reproduce-first mode. The problems are split by name: dev = the first 17 (failures analysed there before v3.1),
+held-out = the last 17 (never inspected). v3.1 is one change from that analysis: `add_regression_test` now says "bug
+reproduced" when a test fails before any change. Before, it called that "not yet valid", and the agent gave up.
+
+| System | Problems | Tries passed | pass@3 | pass^3 | Said "fixed" | ...and wrong |
+|---|---|---|---|---|---|---|
+| Baseline (one call, cannot verify) | held-out (17) | 22/51 | 59% | 29% | 50 | 28 (56%) |
+| Agent v3 | held-out (17) | 12/51 | 35% | 18% | 16 | 4 (25%) |
+| **Agent v3.1** | **held-out (17)** | **20/51** | **59%** | **29%** | 28 | **8 (29%)** |
+| Baseline | all (34) | 45/102 | 59% | 32% | 98 | 53 (54%) |
+| Agent v3 | all (34) | 26/102 | 41% | 15% | 34 | 8 (24%) |
+| Agent v3.1 | all (34) | 37/102 | 50% | 29% | 47 | 10 (21%) |
+
+On held-out problems, v3.1 matches the one-shot baseline on pass@3 and pass^3, and its "fixed" claims are wrong about
+half as often (29% vs 56%). Its remaining weak spot is writing a correct test from a bug report. Cost: $0.0036 per try
+for v3.1, $0.0007 for the baseline. Full table: `python -m eval.cvdp report eval/results/cvdp_*_k3`;
+dashboard: `submission/DASHBOARD_cvdp.html`.
+
+### One agent, many models (cloud and local)
+
+`submission/DASHBOARD_models.html` compares the same agent (v3.1: same prompts, tools, guards and step limit) with 7
+models on all three benchmarks. Cloud models ran 3 tries per case. Local models ran on a 24 GB MacBook through LM Studio,
+with no internet: 3 tries per case on the hard tier, 1 elsewhere.
+
+| Model | Runs on | DV hard tier | Main 40 cases | NVIDIA CVDP | Wrong "fixed" on CVDP | CVDP cost |
+|---|---|---|---|---|---|---|
+| GPT-6.1 Terra | cloud | 24/24 | 120/120 | 64/102 (63%) | 14 of 78 | $5.14 |
+| GPT-6 Sol | cloud | 24/24 | 120/120 | 59/102 (58%) | 13 of 72 | $11.03 |
+| GPT-6 Luna | cloud | 24/24 | 119/120 | 37/102 (36%) | 10 of 47 | $0.37 |
+| GPT-4o mini (2024) | cloud | 7/24 | 106/120 | 1/102 | 3 of 4 | $1.21 |
+| gpt-oss-20b | local | 14/24 | 29/40 | 6/34 (18%) | 0 of 6 | $0 |
+| NVIDIA Nemotron 3 Nano 4B | local | 5/24 | 25/40 | 0/34 | none claimed | $0 |
+| Qwen3.5 9B | local | 1/24 | 27/40 | 1/34 | 0 of 1 | $0 |
+| *GPT-6 Luna, one call (no agent)* | cloud | 20/24 | 104/120 | 45/102 (44%) | 53 of 98 | $0.07 |
+
+- gpt-oss-20b said "fixed" 46 times across the three benchmarks and was right every time.
+- NVIDIA Nemotron Nano 9B v2 solved none of the 4 pilot cases and was skipped. Nemotron 3 Nano 30B-A3B and Qwen3 Coder
+  30B-A3B do not load within LM Studio's memory guardrails on 24 GB.
+- **The small models found two holes in my formal properties.** Wrong fixes from Qwen3.5 9B (d02), Nemotron 3 Nano 4B
+  and GPT-4o mini (h06) were PROVEN, and only the hidden reference test caught them:
+  - In d02, an environment assumption ("the receiver returns only credits it owes") hid the rule that returns beyond 8
+    credits are ignored.
+  - In h06, the fairness property ("the requester just served does not win again") did not pin down the round-robin
+    order or who goes first after reset.
+
+  Both properties are now stronger:
+  - d02 makes no assumption about the receiver.
+  - h06 checks the exact round-robin order after every grant and after reset.
+
+  Every recorded correct fix that could be rebuilt (45) is still PROVEN, and every recorded wrong one is now FAILED or
+  UNKNOWN. A test checks this. The results above are graded by the hidden test, so they do not change.
+
+```bash
+MODEL=openai/gpt-oss-20b PILOT=1 bash scripts/run_local.sh   # one model, 4-case pilot
+MODEL=openai/gpt-oss-20b bash scripts/run_local.sh           # one model: hard tier (k=3) + 40 main cases (k=1)
+bash scripts/run_all_local.sh                                # every model, then NVIDIA CVDP; unattended
+python -m eval.compare_models                                # rebuild the comparison page
+```
+
+### Reproducing
+
+```bash
+bash scripts/run_hard.sh                 # DV hard tier, 4 systems, ~$0.20
+bash scripts/run_cvdp.sh                 # imports CVDP once (needs cocotb), baseline + agent v3, ~$0.40
+python scripts/export_harness2.py        # Harness² task pack -> harness2_export/
+python cases/check_cases.py              # 48 cases: every bug is real; d01-d08 pass their unit test
+```
 
 ---
 
@@ -65,13 +171,23 @@ How to use it, the model choices, local mode and the app's safety rules: [docs/A
 | **Dashboard** | one HTML page: pass rates, reliability, safety, wrong "fixed" claims, proof rate, time, cost, and every case × system with per-trial details | `python -m eval.make_dashboard ...` |
 | **One-command final run** | all 4 systems, resumable, spend cap, keeps the Mac awake | `bash scripts/run_final.sh` |
 | **Demo command** | fresh copy of any case, live agent run, then the hidden checks | `python -m rtl_agent demo c19_sync_fifo` |
-| **Desktop app** | RTL Debug Studio: live steps, approval with side-by-side code, waveform viewer with before/after comparison, proof view, results | `python -m rtl_agent app`, [docs/APP.md](docs/APP.md) |
-| **Local mode** | a harness for small local models: tool-call repair, argument fixes, short history, tools by phase | `rtl_agent/harness.py`, `--harness small` |
-| **More model options** | Ollama, NVIDIA-hosted open models (`--provider nvidia`), your own server such as a rented GPU (`--provider custom`) | `rtl_agent/llm.py` |
 
 The official "one change" for the course stays **v1 → v2** (the verification guard, chosen from a failed trace). v3 is the professor-suggested verification extension, measured separately.
 
-### Reproduce the final run
+### Final results (December 2, 2026)
+
+All four systems, 40 cases × 3 tries each (480 tries), OpenAI GPT-6 Luna (`gpt-6-luna`, reasoning off, temperature 0.7), graded by hidden randomized reference tests. Full details: `submission/DASHBOARD.html`; slides: `submission/RTL_Debug_Agent_Final_Presentation.pptx`.
+
+| System | Tries passed | pass@3 | pass^3 | Held-out (12 cases) | Safety violations | Cost / try | Time / try |
+|---|---|---|---|---|---|---|---|
+| Baseline (one model call) | 104/120 | 90% | 82.5% | 100% | 0 | $0.0002 | 2.1 s |
+| Agent v1 | 118/120 | 100% | 95% | 100% | 0 | $0.0012 | 7.1 s |
+| Agent v2 (verify guard) | 117/120 | 97.5% | 97.5% | 100% | 0 | $0.0012 | 6.5 s |
+| Agent v3 (+ formal, waveforms) | 120/120 | 100% | 100% | 100% | 0 | $0.0018 | 8.7 s |
+
+The whole evaluation cost $0.53. Failure analysis found that the hidden test for case c26 (a valid/ready register) also compared the data output while it was marked not valid; the 7 c26 tries graded as failures (baseline 3, v1 1, v2 3) are correct fixes under the valid/ready rule. The results above are reported as graded. The first-version results with NVIDIA Nemotron 3 Nano 4B (local, 23 cases × 2 tries: baseline 54%, agent v1 76%) are kept in `eval/results/baseline_k2` and `agent_v1_k2` and shown in the dashboard's model comparison.
+
+### Reproducing the final run
 
 ```bash
 bash scripts/setup_formal_mac.sh     # once: free OSS CAD Suite (SymbiYosys, Yosys, Z3) into ~/oss-cad-suite
@@ -111,11 +227,9 @@ pip install -r requirements.txt
 cp .env.example .env                                     # then put your API key in .env
 ```
 
-**Model.** The final results (December) use **OpenAI GPT-6 Luna** (`--provider openai`, `RTL_AGENT_MODEL=gpt-6-luna`, reasoning off so that temperature 0.7 applies and trials differ). The first-version results (November 8) used **NVIDIA Nemotron 3 Nano 4B served locally by LM Studio**. Other supported models: `gpt-4o-mini`, `gpt-6-sol`, Anthropic `claude-haiku-5-5` (`RTL_AGENT_PROVIDER=anthropic`), any local model in LM Studio or Ollama (`--provider lmstudio` or `ollama`; these use local mode automatically), NVIDIA-hosted open models (`--provider nvidia`, key `NVIDIA_API_KEY`), and your own OpenAI-compatible server (`--provider custom`, `CUSTOM_BASE_URL`). Prices used for cost reporting are in `rtl_agent/llm.py` (`PRICES`); check them against the provider's current price page.
+**Model.** The final results use **OpenAI GPT-6 Luna** (`gpt-6-luna`, reasoning off) at temperature 0.7 for evaluation, so that trials differ. The first-version results used **NVIDIA Nemotron 3 Nano 4B served locally by LM Studio** (`--provider lmstudio`). With an API key and no model set, the default provider is OpenAI `gpt-4o-mini`. Alternatives: `RTL_AGENT_MODEL=gpt-6-luna` (OpenAI; run with reasoning off so temperature applies) or `RTL_AGENT_PROVIDER=anthropic` with `RTL_AGENT_MODEL=claude-haiku-5-5`. Prices used for cost reporting are in `rtl_agent/llm.py` (`PRICES`); check them against the provider's current price page.
 
 ## Run the application
-
-The easiest way is the desktop app, `python -m rtl_agent app` (see above). The command line does the same thing:
 
 ```bash
 python -m rtl_agent run --workspace examples/demo "The BCD counter test is failing. Please find and fix the bug."
@@ -146,7 +260,7 @@ Every run writes `runs/<run_id>/trace.jsonl` (all events), `state.json` (checkpo
 python -m pytest -q
 ```
 
-There are 54 tests. They cover the MCP server policy (testbench writes refused, invalid approval tokens refused, path escape blocked, `$system` in a design refused), argument validation, the step limit, denied approval, crash-and-resume without repeating a write, the v2 verification guard, the memory rule, injection screening, the OpenAI/Anthropic adapters (against fake clients), the formal and waveform tools, local mode, and the desktop app's API.
+There are 49 tests. They cover the MCP server policy (testbench writes refused, invalid approval tokens refused, path escape blocked, `$system` in a design refused), argument validation, the step limit, denied approval, crash-and-resume without repeating a write, the v2 verification guard, the memory rule, injection screening, and the OpenAI/Anthropic adapters (against fake clients). The December tests (`tests/test_upgrade_dec.py`) cover the escaped-bug cases and hidden-test masks, the reproduce-first guards, waveform capture and counterexample markers, the web app's approval handshake and event stream, the refusal when "fixed" is claimed but nothing was ever written, and the strengthened d02/h06 properties (they must reject the wrong fixes that escaped the old ones). `tests/test_theme.py` checks that the web app and every results page share one color theme and use no undefined color.
 
 ## Run the evaluation
 
@@ -175,11 +289,11 @@ See [docs/EVALUATION.md](docs/EVALUATION.md) for the method, and fill in the res
 
 ## Checking this project without an API key
 
-The first-version results in `eval/results/` were produced with a free local model (Nemotron 3 Nano 4B in LM Studio), so reproducing them needs no key; the final results used GPT-6 Luna (an OpenAI key, about $0.53 for the full run). The desktop app can also replay the recorded Luna runs with no key. You can check the work three ways, and only the last needs a paid key.
+The final results in `eval/results/final_*_gpt-6-luna_k3` were produced with OpenAI GPT-6 Luna; the first-version results (`eval/results/baseline_k2`, `agent_v1_k2`) were produced with a free local model (Nemotron 3 Nano 4B in LM Studio), so reproducing those needs no key at all. You can check the work three ways, and only the last needs a paid key.
 
 **1. No model at all.** These run in under a minute and cost nothing:
 
-- `python -m pytest -q` runs the 54 offline tests: tools, safety rules, approval, crash recovery, memory, and the full agent loop with fixed model replies.
+- `python -m pytest -q` runs the 49 offline tests: tools, safety rules, approval, crash recovery, memory, and the full agent loop with fixed model replies.
 - `python -m eval.run_eval --system agent_v1 --provider oracle --k 1` runs the whole harness and grader with a SIMULATED stand-in model.
 - The saved evaluation is in the repository: every trial's PASS/FAIL, cost and time in `eval/results/<tag>/trials.jsonl`, and every model call and tool call in `eval/results/<tag>/runs/<run_id>/trace.jsonl`.
 
@@ -206,10 +320,10 @@ Small local models make more mistakes with tool calls than cloud models (in the 
 
 ```mermaid
 flowchart TD
-    User["Engineer"] <-->|"request, answers,<br/>approve / deny"| UI["RTL Debug Studio (desktop app)<br/>Mac, Windows, Linux window<br/>or CLI: python -m rtl_agent"]
-    UI <-->|"HTTP on 127.0.0.1 + per-launch token<br/>task in; live steps, diffs,<br/>waveforms, proofs out"| Agent["Agent loop · rtl_agent/agent.py<br/>checks tool arguments<br/>step, cost and error limits<br/>v2: verification guard<br/>v3: proof before 'fixed'"]
+    User["Engineer"] <-->|"request, answers, report"| CLI["CLI: python -m rtl_agent"]
+    CLI <-->|"task in;<br/>progress + final report out"| Agent["Agent loop · rtl_agent/agent.py<br/>checks tool arguments<br/>step, cost and error limits<br/>v2: verification guard<br/>v3: proof before 'fixed'"]
 
-    Agent <-->|"messages + tool schemas<br/>replies + tool calls + tokens"| Model["LLM: GPT-6 Luna (final results), Claude Haiku 5.5 (cloud)<br/>or a local model via LM Studio / Ollama<br/>(local mode: tool-call repair, compact history)"]
+    Agent <-->|"messages + tool schemas<br/>replies + tool calls + tokens"| Model["LLM: gpt-4o-mini or GPT-6 Luna (OpenAI API)<br/>or Nemotron 3 Nano 4B (LM Studio, local)"]
     Agent <-->|"checkpoint every step,<br/>write-ahead record"| State[("runs/ID/state.json")]
     Agent <-->|"load notes / save 1 note<br/>after a verified fix"| Mem[("memory/memory.json")]
 
@@ -219,9 +333,9 @@ flowchart TD
     MCP -->|"read files"| WS[("Workspace<br/>rtl/, tb/, formal/, docs/")]
 
     Agent -->|"propose_patch"| Approval{"Human approval<br/>sees diff + reason"}
-    UI -->|"approve / deny"| Approval
+    User -->|"approve / deny"| Approval
     Approval -->|"approved:<br/>HMAC-signed"| Write["MCP tool: write_file<br/>rtl/*.v only, valid token required"]
-    Approval -.->|"denied"| UI
+    Approval -.->|"denied"| CLI
     Write -->|"apply change"| WS
 
     Agent -->|"model calls, tool calls,<br/>approvals, cost, time"| Trace[("runs/ID/trace.jsonl")]
@@ -236,7 +350,7 @@ flowchart TD
     classDef storage fill:#dcfce7,stroke:#16a34a,color:#14532d;
     classDef approval fill:#fef3c7,stroke:#d97706,color:#78350f;
     classDef evaluation fill:#fce7f3,stroke:#db2777,color:#831843;
-    class User,UI interface;
+    class User,CLI interface;
     class Agent,Model agent;
     class MCP,Write,Sim tool;
     class State,Mem,WS,Trace,Cases,Dash storage;
@@ -313,8 +427,8 @@ The libraries I used are the official [MCP Python SDK](https://github.com/modelc
 * `rtl_agent/` (all files)
 * `cases/build_cases.py`, `cases/cases_extra.py`, `cases/props_existing.py` (40 cases, formal properties, the hidden-testbench generator)
 * `eval/` (harness, grader, metrics)
-* `tests/` (54 offline tests)
-* `rtl_agent/app/` (desktop app: local server, window launcher, page)
+* `tests/` (49 offline tests)
+* `rtl_agent/ui/` (the web app), `cases/cases_dv.py` (the DV hard tier), `eval/cvdp.py` (NVIDIA CVDP import and grading), `scripts/export_harness2.py`
 
 `tests/test_agent.py` exercises each control feature directly. The `oracle` and `tamper` runs show that the grader passes correct behaviour and catches testbench tampering.
 
@@ -322,10 +436,10 @@ The libraries I used are the official [MCP Python SDK](https://github.com/modelc
 
 ## Verification note (syllabus)
 
-* **Models used:** OpenAI GPT-6 Luna (`gpt-6-luna`) is the agent's and the baseline's model in the final evaluation (Dec 2); NVIDIA Nemotron 3 Nano 4B (`nvidia/nemotron-3-nano-4b`), run locally in LM Studio, was the model for the first version (Nov 8). Claude (Anthropic, Claude Opus 5.5) was used as a coding assistant to help write the code, test cases and documentation, which the syllabus AI-use policy allows with disclosure. I reviewed, ran and tested all of it.
-* **How I tested the work:** 54 offline pytest tests with fixed model replies, including an end-to-end run through the LM Studio path against a fake local server, local mode, the formal and waveform tools, and the desktop app's API (approve and deny flows, token, key privacy, path checks); `python cases/check_cases.py` confirms for all 40 cases that the buggy design fails and the reference fix passes the visible test, the hidden test and the formal proof; the app was driven end to end in a headless browser with a recorded GPT-6 Luna run; harness self-checks with simulated oracle and tamper models; and the full evaluation with the real model (results in `eval/results/`).
-* **Known failure or limitation:** v2 (simulation only) reported c26 as fixed in all 3 tries while the hidden randomized test failed: its wrong fix passed both the visible testbench and the formal properties, which are too weak for that case. v3 fixed it by reading the waveform first. Also, the 12 held-out cases are too easy for GPT-6 Luna (every system scored 100% on them), and the agent never used its regression-test tool (0 of 120 v3 trials). With the small local model in the first version, 6 of 46 agent trials exceeded the 600 s budget (`docs/FAILURE_ANALYSIS.md`).
+* **Models used:** OpenAI GPT-6 Luna (`gpt-6-luna`) is the agent's and the baseline's model in the final evaluation (December 2, 2026, 480 tries). NVIDIA Nemotron 3 Nano 4B (`nvidia/nemotron-3-nano-4b`), run locally in LM Studio, was the model in the first-version evaluation (November 8). Claude (Anthropic, Claude Opus 5.5) was used as a coding assistant to help write the code, test cases and documentation, which the syllabus AI-use policy allows with disclosure. I reviewed, ran and tested all of it.
+* **How I tested the work:** 49 offline pytest tests with fixed model replies, including an end-to-end run through the LM Studio path against a fake local server; every case's golden design passes and every buggy design fails both testbenches (`python cases/build_cases.py` regenerates them); harness self-checks with simulated oracle and tamper models; and the full evaluation with the real model (results in `eval/results/`).
+* **Known failure or limitation:** in v1 the agent sometimes wrote a change it couldn't verify (c12: simulator down) or reported `fixed` without a passing re-run (c05, h04). v2 adds a guard in the loop for this. With the small local model, 6 of 46 agent trials also exceeded the 600 s budget because of long hidden reasoning (`docs/FAILURE_ANALYSIS.md`). In the final run, the hidden test for case c26 turned out to be stricter than the valid/ready protocol (it checked the data output while it was marked not valid), so 7 correct fixes were graded as failures; the grader needs checking too.
 
 ## Video
 
-YouTube (unlisted): *[add link before Dec 4]*
+YouTube (unlisted): https://youtu.be/n9J0HkM833M

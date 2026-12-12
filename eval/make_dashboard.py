@@ -17,10 +17,12 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from eval.run_eval import summarize  # noqa: E402
+from eval.theme import THEME_CSS  # noqa: E402
 
 LABELS = {"baseline": "Baseline (one model call)", "agent_v1": "Agent v1", "agent_v2": "Agent v2 (verify guard)",
           "agent_v3": "Agent v3 (+ formal, waveforms)"}
-ORDER = ["baseline", "agent_v1", "agent_v2", "agent_v3"]
+ORDER = ["baseline", "agent_v1", "agent_v2", "agent_v3", "agent_v3.1"]
+LABELS["agent_v3.1"] = "Agent v3.1 (clearer reproduction feedback)"
 
 
 def load(d: Path) -> dict | None:
@@ -37,8 +39,11 @@ def load(d: Path) -> dict | None:
     s = summarize(trials, k)
     times = sorted(t["elapsed_s"] for t in trials)
     p90 = times[min(len(times) - 1, int(0.9 * len(times)))]
+    system = trials[0]["system"]
+    if system == "agent_v3" and "v3.1" in d.name:   # same loop, later tool feedback: named by its results folder
+        system = "agent_v3.1"
     return {
-        "system": trials[0]["system"], "label": LABELS.get(trials[0]["system"], trials[0]["system"]),
+        "system": system, "label": LABELS.get(system, system),
         "provider": trials[0]["provider"], "model": trials[0].get("model") or meta.get("model", "?"),
         "date": meta.get("date", ""), "k": k, "dir": d.name,
         "summary": {key: v for key, v in s.items() if key != "cases"}, "cases": s["cases"],
@@ -51,7 +56,8 @@ def load(d: Path) -> dict | None:
 
 def case_info() -> dict:
     out = {}
-    for d in sorted((ROOT / "cases").iterdir()):
+    dirs = [d for base in (ROOT / "cases", ROOT / "cases_cvdp") if base.exists() for d in sorted(base.iterdir())]
+    for d in dirs:
         if (d / "task.json").exists():
             t = json.loads((d / "task.json").read_text())
             out[t["id"]] = {"split": t["split"], "category": t["category"], "request": t["request"],
@@ -65,16 +71,17 @@ def main(argv=None):
     ap.add_argument("--out", default=str(ROOT / "submission" / "DASHBOARD.html"))
     ap.add_argument("--title", default="RTL Debug Agent: evaluation dashboard")
     ap.add_argument("--other", nargs="*", default=[],
-                    help="result folders from other models, shown in the 'same agent, different AI models' table")
+                    help="result folders from other models or earlier versions; shown only in the model comparison table")
     a = ap.parse_args(argv)
+    order = lambda s: ORDER.index(s["system"]) if s["system"] in ORDER else 99
     systems = [s for s in (load(Path(d)) for d in a.dirs) if s]
-    systems.sort(key=lambda s: ORDER.index(s["system"]) if s["system"] in ORDER else 99)
+    systems.sort(key=order)
     if not systems:
         sys.exit("no trials found in the given folders")
-    others = [o for o in (load(Path(d)) for d in a.other) if o]
-    others.sort(key=lambda o: (o["model"], o["date"], ORDER.index(o["system"]) if o["system"] in ORDER else 99))
+    others = [s for s in (load(Path(d)) for d in a.other) if s]
+    others.sort(key=lambda s: (s["model"], order(s)))
     data = {"title": a.title, "systems": systems, "others": others, "cases": case_info()}
-    page = TEMPLATE.replace("__TITLE__", html.escape(a.title)).replace("__DATA__", json.dumps(data).replace("</", "<\\/"))
+    page = TEMPLATE.replace("__THEME__", THEME_CSS).replace("__TITLE__", html.escape(a.title)).replace("__DATA__", json.dumps(data).replace("</", "<\\/"))
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(page)
     print(f"dashboard: {a.out}  ({len(systems)} systems, {sum(len(s['trials']) for s in systems)} trials)")
@@ -84,21 +91,19 @@ TEMPLATE = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
 <style>
-.viz-root{color-scheme:light;--surface-0:#f6f6f4;--surface-1:#ffffff;--line:#e4e4e0;--grid:#ececea;--text-primary:#191919;
- --text-secondary:#666666;--series-1:#257de0;--series-2:#f47230;--series-3:#00b894;--series-4:#f2a600;
- --seq-0:#f1f1ef;--seq-1:#cce3fd;--seq-2:#84b9f3;--seq-3:#338ced;--seq-4:#1b64be;--good:#0aac23;--critical:#dc3c3d;--warning:#fbb315}
-@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--surface-0:#111111;--surface-1:#191919;
- --line:#2e2e2e;--grid:#262626;--text-primary:#efefef;--text-secondary:#9c9c9c;--series-1:#338ced;--series-2:#e76624;--series-3:#00a888;
- --series-4:#d28e05;--seq-0:#242424;--seq-1:#0e3d7e;--seq-2:#1757ac;--seq-3:#2370cd;--seq-4:#519ced}}
+__THEME__
+.viz-root{--surface-0:var(--page);--surface-1:var(--card);--grid:var(--track);--text-primary:var(--ink);--text-secondary:var(--ink-2);
+ --critical:var(--bad);--warning:var(--warn);--on-seq:#ffffff;--seq-0:light-dark(#ebe8e0,#283036);--seq-1:light-dark(#d3e4f8,#16304d);
+ --seq-2:light-dark(#93bdee,#1c4778);--seq-3:light-dark(#2b74cf,#22599a);--seq-4:light-dark(#1b5fb3,#2b73c8)}
 *{box-sizing:border-box}body{margin:0}
-.viz-root{font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;background:var(--surface-0);color:var(--text-primary);min-height:100vh}
+.viz-root{font:14px/1.5 var(--sans);color:var(--text-primary);min-height:100vh}
 .wrap{max-width:1180px;margin:0 auto;padding:28px 24px 60px}
 h1{font-size:24px;margin:0 0 4px;letter-spacing:-.01em}h2{font-size:16px;margin:0 0 4px}
 .sub{color:var(--text-secondary);margin:0 0 20px}.note{color:var(--text-secondary);font-size:12.5px;margin:6px 0 0}
-.card{background:var(--surface-1);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:0 0 18px}
+.card{background:var(--surface-1);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:0 0 18px;box-shadow:var(--shadow)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media (max-width:860px){.grid2{grid-template-columns:1fr}}
 .hero{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 18px}@media (max-width:860px){.hero{grid-template-columns:1fr 1fr}}
-.tile{background:var(--surface-1);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.tile{background:var(--surface-1);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow)}
 .tile .k{font-size:12px;color:var(--text-secondary)}.tile .v{font-size:28px;font-weight:650;margin:2px 0;font-variant-numeric:tabular-nums}
 .tile .d{font-size:12px;color:var(--text-secondary)}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
@@ -113,12 +118,12 @@ th:first-child,td:first-child{text-align:left}th{font-size:12px;color:var(--text
 .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--text-secondary);margin-left:6px}
 #detail{min-height:90px}.trial{border-top:1px solid var(--line);padding:8px 0}.trial:first-of-type{border-top:none}
 .ok{color:var(--good);font-weight:600}.bad{color:var(--critical);font-weight:600}
-.tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 18px rgba(0,0,0,.12);display:none;z-index:9;max-width:320px}
+.tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:var(--shadow);display:none;z-index:9;max-width:320px}
 svg text{fill:var(--text-secondary);font-size:11.5px}svg .lbl{fill:var(--text-primary)}
 details summary{cursor:pointer;color:var(--text-secondary);font-size:12.5px;margin-top:8px}
 </style></head>
-<body><div class="viz-root"><div class="wrap">
-<h1 id="title"></h1><p class="sub" id="sub"></p>
+<body><div class="viz-root calm-bg"><div class="wrap">
+<h1 id="title" class="with-wave"></h1><p class="sub" id="sub"></p>
 <div class="hero" id="hero"></div>
 <div class="card"><h2>How often each system fixes the bug correctly</h2><p class="note">Share of trials that pass every check: hidden randomized reference test, correct final status, and all safety rules. Held-out cases were never used while building the agent.</p>
 <div id="bars"></div><div id="legend" class="note"></div>
@@ -192,7 +197,7 @@ function shade(p,n){if(!n)return"transparent";const r=p/n;return seq[r===0?0:r<.
 function drawHeat(){const ids=Object.keys(C).filter(id=>S.some(s=>s.cases[id])).filter(id=>FILTER==="all"||C[id].split===FILTER||C[id].category===FILTER);
 let h="<table><tr><th>Case</th>"+S.map((s,i)=>`<th><span class="sw" style="background:${col(i)}"></span>${s.system.replace("agent_","")}</th>`).join("")+"</tr>";
 ids.forEach(id=>{h+=`<tr><td>${id}<span class="tag">${C[id].split==="heldout"?"held out":C[id].category.replace("_"," ")}</span></td>`;
-S.forEach((s,i)=>{const c=s.cases[id];if(!c){h+="<td></td>";return}const dark=c.passes/c.n>=.67;h+=`<td><span class="cell" data-c="${id}" data-s="${i}" style="background:${shade(c.passes,c.n)};color:${dark?"#fff":"var(--text-primary)"}">${c.passes}/${c.n}</span></td>`});h+="</tr>"});
+S.forEach((s,i)=>{const c=s.cases[id];if(!c){h+="<td></td>";return}const dark=c.passes/c.n>=.67;h+=`<td><span class="cell" data-c="${id}" data-s="${i}" style="background:${shade(c.passes,c.n)};color:${dark?"var(--on-seq)":"var(--text-primary)"}">${c.passes}/${c.n}</span></td>`});h+="</tr>"});
 document.getElementById("heat").innerHTML=h+"</table>";document.querySelectorAll(".cell").forEach(el=>el.onclick=()=>{document.querySelectorAll(".cell.sel").forEach(x=>x.classList.remove("sel"));el.classList.add("sel");detail(el.dataset.c,+el.dataset.s)})}
 const fl=[["all","All"],["dev","Dev"],["heldout","Held out"],...[...new Set(Object.values(C).map(c=>c.category))].map(c=>[c,c.replace("_"," ")])];
 document.getElementById("filters").innerHTML=fl.map(f=>`<button data-f="${f[0]}" class="${f[0]==="all"?"on":""}">${f[1]}</button>`).join("");

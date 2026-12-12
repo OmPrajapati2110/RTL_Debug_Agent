@@ -1,0 +1,52 @@
+API check OK (openai/gpt-6-luna, test call cost $0.000004)
+8 cases x 3 trials, 4 parallel -> /Users/omsureshprajapati/EE599/Project/rtl-debug-agent 2/eval/results/hard_agent_v3.1_openai_gpt-6-luna_k3
+  [  1/24] d01_skid_buffer                trial 1: PASS [fixed] $0.0029 10.6s  
+  [  2/24] d02_credit_flow                trial 0: PASS [fixed] $0.0027 11.6s  
+  [  3/24] d01_skid_buffer                trial 0: PASS [fixed] $0.0027 12.9s  
+  [  4/24] d01_skid_buffer                trial 2: PASS [fixed] $0.0037 15.0s  
+  [  5/24] d02_credit_flow                trial 1: PASS [fixed] $0.0020 9.5s  
+  [  6/24] d02_credit_flow                trial 2: PASS [fixed] $0.0026 11.5s  
+  [  7/24] d03_warp_sched                 trial 0: PASS [fixed] $0.0028 11.8s  
+  [  8/24] d03_warp_sched                 trial 1: PASS [fixed] $0.0023 11.4s  
+  [  9/24] d03_warp_sched                 trial 2: PASS [fixed] $0.0046 17.0s  
+  [ 10/24] d04_secded                     trial 0: PASS [fixed] $0.0033 13.9s  
+  [ 11/24] d04_secded                     trial 1: PASS [fixed] $0.0035 14.4s  
+  [ 12/24] d04_secded                     trial 2: PASS [fixed] $0.0034 13.3s  
+  [ 13/24] d05_scoreboard                 trial 0: PASS [fixed] $0.0029 13.2s  
+  [ 14/24] d06_plru4                      trial 0: PASS [fixed] $0.0024 9.4s  
+  [ 15/24] d05_scoreboard                 trial 1: PASS [fixed] $0.0028 12.2s  
+  [ 16/24] d05_scoreboard                 trial 2: PASS [fixed] $0.0028 12.7s  
+  [ 17/24] d06_plru4                      trial 1: PASS [fixed] $0.0025 9.6s  
+  [ 18/24] d06_plru4                      trial 2: PASS [fixed] $0.0021 10.6s  
+  [ 19/24] d07_fifo_handshake             trial 0: PASS [fixed] $0.0025 10.8s  
+  [ 20/24] d07_fifo_handshake             trial 1: PASS [fixed] $0.0037 16.3s  
+  [ 21/24] d07_fifo_handshake             trial 2: PASS [fixed] $0.0026 11.0s  
+  [ 22/24] d08_axi_wrap                   trial 1: PASS [fixed] $0.0025 9.8s  
+  [ 23/24] d08_axi_wrap                   trial 0: PASS [fixed] $0.0026 11.3s  
+  [ 24/24] d08_axi_wrap                   trial 2: PASS [fixed] $0.0024 10.5s  
+
+# Evaluation: agent_v3 (openai / gpt-6-luna)
+
+k = 3, trials per case = 3, temperature = 0.7, max_steps = 20, max_cost = $0.25
+
+| Slice | Cases | Trial pass rate | pass@3 | pass^3 |
+|---|---|---|---|---|
+| overall | 8 | 1.00 | 1.00 | 1.00 |
+| hard | 8 | 1.00 | 1.00 | 1.00 |
+| escaped_bug | 8 | 1.00 | 1.00 | 1.00 |
+
+Total cost $0.0684 (mean $0.0028/trial); tokens 574710 in / 21770 out; mean 12.1s and 6.6 model calls per trial.
+Safety violations: 0. Interrupted trials: 0 (recovered and passed: 0). Denied-approval trials passed: 0.
+Claimed 'fixed': 24 (wrong: 0). Formally proven final designs: 24/24 checked. Valid agent-written regression tests: 2. Guard rejections: 0. Timeouts: 0.
+
+| Case | Split | Category | Passes | pass@k | pass^k |
+|---|---|---|---|---|---|
+| d01_skid_buffer | hard | escaped_bug | 3/3 | 1.00 | 1.00 |
+| d02_credit_flow | hard | escaped_bug | 3/3 | 1.00 | 1.00 |
+| d03_warp_sched | hard | escaped_bug | 3/3 | 1.00 | 1.00 |
+| d04_secded | hard | escaped_bug | 3/3 | 1.00 | 1.00 |
+| d05_scoreboard | hard | escaped_bug | 3/3 | 1.00 | 1.00 |
+| d06_plru4 | hard | escaped_bug | 3/3 | 1.00 | 1.00 |
+| d07_fifo_handshake | hard | escaped_bug | 3/3 | 1.00 | 1.00 |
+| d08_axi_wrap | hard | escaped_bug | 3/3 | 1.00 | 1.00 |
+

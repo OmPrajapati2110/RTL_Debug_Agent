@@ -19,8 +19,8 @@ PRICES = {
     "gpt-4.1-mini": (0.40, 1.60),
     "gpt-4o": (2.50, 10.00),
     "gpt-6-luna": (0.10, 0.50),        # reasoning model; run with reasoning_effort="none" (see OpenAIModel)
-    "gpt-6-sol": (2.00, 10.00),
-    "gpt-6-astra": (10.00, 50.00),
+    "gpt-6.1-terra": (1.00, 5.00),     # third-party listings, Dec 2026 (least certain)
+    "gpt-6-sol": (2.00, 10.00),        # (gpt-6.1/6.2-sol need the Responses API for tools without reasoning off)
     "claude-haiku-4-5": (1.00, 5.00),
     "claude-haiku-5-5": (0.10, 0.50),  # prompts under 100K tokens; ours are far below that
     "mock": (0.0, 0.0),
@@ -123,71 +123,52 @@ class LMStudioModel(OpenAIModel):
         self.model, self.temperature, self.seed = model, temperature, seed
 
     def complete(self, system: str, messages: list[dict], tools: list[dict]) -> ModelReply:
-        if "qwen3" in self.model.lower():
-            system = system + "\n/no_think"  # Qwen3: skip long hidden reasoning; much faster on a laptop
-        return super().complete(system, messages, tools)
+        name = self.model.lower()
+        if "qwen3" in name or "nemotron" in name:
+            system = system + "\n/no_think"  # skip long hidden reasoning (Qwen3, Nemotron); much faster on a laptop
+        elif "gpt-oss" in name:
+            # gpt-oss reads its reasoning level from the system prompt (harmony format)
+            system = system + f"\nReasoning: {os.environ.get('RTL_LOCAL_REASONING', 'low')}"
+        r = super().complete(system, messages, tools)
+        if tools and not r.tool_calls and not r.text.strip():
+            # an empty reply (the local engine dropped the turn): ask once more
+            r2 = super().complete(system, messages, tools)
+            r = ModelReply(r2.text, r2.tool_calls, r.input_tokens + r2.input_tokens, r.output_tokens + r2.output_tokens,
+                           0.0, r.latency_s + r2.latency_s, r2.raw_stop)
+        for c in r.tool_calls:
+            if isinstance(c.get("arguments"), dict):
+                c["arguments"].pop("", None)   # the MLX engine turns `{}` into {"": ...} for tools without arguments
+        if tools and not r.tool_calls and r.text:
+            calls = text_tool_calls(r.text, {t["name"] for t in tools})
+            if calls:  # a tool call the server left in the text: run it as the call it is
+                r = ModelReply("", calls, r.input_tokens, r.output_tokens, 0.0, r.latency_s, "text_tool_call")
+        return r
 
 
-OLLAMA_URL = "http://localhost:11434/v1"
-NVIDIA_URL = "https://integrate.api.nvidia.com/v1"   # NVIDIA-hosted open models (build.nvidia.com), free credits
-LOCAL_PROVIDERS = ("lmstudio", "ollama")
-# open models worth trying on NVIDIA's hosted service; any model id from build.nvidia.com works
-NVIDIA_MODELS = ["qwen/qwen3-coder-480b-a35b-instruct", "openai/gpt-oss-120b", "google/gemma-4-31b-it",
-                 "nvidia/nemotron-3-nano-4b"]
-
-
-def local_models(provider: str) -> list[str]:
-    """Models a local server offers right now; [] when it is not running."""
-    try:
-        if provider == "ollama":
-            return lmstudio_models(os.environ.get("OLLAMA_BASE_URL", OLLAMA_URL))
-        return lmstudio_models()
-    except Exception:
-        return []
-
-
-class OllamaModel(LMStudioModel):
-    """A model served by Ollama (`ollama serve`, then `ollama pull <model>`). Same OpenAI-compatible API."""
-
-    def __init__(self, model: str | None = None, temperature: float = 0.2, seed: int | None = None):
-        old = os.environ.get("LMSTUDIO_BASE_URL")
-        os.environ["LMSTUDIO_BASE_URL"] = os.environ.get("OLLAMA_BASE_URL", OLLAMA_URL)
+def text_tool_calls(text: str, names: set[str]) -> list[dict]:
+    """Tool calls written as text by local models whose server did not parse them:
+    gpt-oss harmony  `<|constrain|>finish<|message|>{...}` or `to=functions.finish ... <|message|>{...}`
+    Qwen/Hermes      `<tool_call>{"name": "finish", "arguments": {...}}</tool_call>`"""
+    import re
+    out = []
+    for m in re.finditer(r"(?:to=functions\.|<\|constrain\|>)\s*([A-Za-z_]\w*)[^{]*?<\|message\|>\s*(\{.*\})", text, re.S):
+        out.append((m.group(1), m.group(2)))
+    for m in re.finditer(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", text, re.S):
         try:
-            super().__init__(model, temperature, seed)
-        finally:
-            if old is None:
-                os.environ.pop("LMSTUDIO_BASE_URL", None)
-            else:
-                os.environ["LMSTUDIO_BASE_URL"] = old
-
-
-class EndpointModel(OpenAIModel):
-    """Any OpenAI-compatible server that is not on this computer:
-      provider "nvidia": NVIDIA's hosted open models (key NVIDIA_API_KEY from build.nvidia.com)
-      provider "custom": your own server, e.g. a rented GPU running vLLM or Ollama
-                         (CUSTOM_BASE_URL like http://<server>:8000/v1, optional CUSTOM_API_KEY)
-    The code you debug is sent to that server, so the app labels these as not local."""
-
-    def __init__(self, provider: str, model: str | None = None, temperature: float = 0.2, seed: int | None = None):
-        from openai import OpenAI
-        if provider == "nvidia":
-            base, key = os.environ.get("NVIDIA_BASE_URL", NVIDIA_URL), os.environ.get("NVIDIA_API_KEY", "")
-            if not key:
-                raise RuntimeError("NVIDIA_API_KEY is not set (get a free key at build.nvidia.com)")
-            model = model or NVIDIA_MODELS[0]
-        else:
-            base, key = os.environ.get("CUSTOM_BASE_URL", ""), os.environ.get("CUSTOM_API_KEY", "none")
-            if not base:
-                raise RuntimeError("CUSTOM_BASE_URL is not set (the address of your model server, ending in /v1)")
-            if not model:
-                ids = lmstudio_models(base)
-                if not ids:
-                    raise RuntimeError(f"no models offered by {base}")
-                model = ids[0]
-        self.client = OpenAI(base_url=base, api_key=key or "none", max_retries=4,
-                             timeout=float(os.environ.get("RTL_CALL_TIMEOUT", "600")))
-        self.max_tokens = int(os.environ.get("RTL_MAX_TOKENS", "4096"))
-        self.model, self.temperature, self.seed = model, temperature, seed
+            d = json.loads(m.group(1))
+            out.append((d.get("name", ""), json.dumps(d.get("arguments", {}))))
+        except json.JSONDecodeError:
+            pass
+    calls = []
+    for i, (name, raw) in enumerate(out):
+        if name not in names:
+            continue
+        try:
+            args = json.loads(raw)
+        except json.JSONDecodeError:
+            args = {"__invalid_json__": raw}
+        calls.append({"id": f"text_call_{i}_{int(time.time() * 1000) % 100000}", "name": name, "arguments": args})
+    return calls
 
 
 class AnthropicModel:
@@ -244,8 +225,6 @@ class ReplayModel:
                                     "arguments": {"status": "blocked", "summary": "replay ended"}}], 0, 0, 0.0, 0.0)
         e = self.calls[self.i]
         self.i += 1
-        if getattr(self, "pace", 0):  # the app's replay: wait about as long as the real model took
-            time.sleep(min(float(e.get("latency_s") or 1.0), 4.0) * self.pace)
         calls = [{"id": f"replay_{self.i}_{k}", "name": c["name"], "arguments": c["arguments"]}
                  for k, c in enumerate(e.get("tool_calls") or [])]
         return ModelReply(e.get("text") or "", calls, e.get("input_tokens", 0), e.get("output_tokens", 0), 0.0,
@@ -293,12 +272,6 @@ def make_model(provider: str | None = None, model: str | None = None, temperatur
         if not model and env_model and not env_model.startswith(("claude", "gpt-")):
             model = env_model
         return LMStudioModel(model, temperature, seed)
-    if provider == "ollama":
-        if not model and env_model and not env_model.startswith(("claude", "gpt-")):
-            model = env_model
-        return OllamaModel(model, temperature, seed)
-    if provider in ("nvidia", "custom"):
-        return EndpointModel(provider, model, temperature, seed)
     if provider == "replay":
         return ReplayModel(model or os.environ.get("RTL_REPLAY_TRACE", ""))
     if provider == "mock":

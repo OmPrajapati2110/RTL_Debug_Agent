@@ -19,11 +19,17 @@ def strip_comments(text: str) -> str:
     return re.sub(r"//[^\n]*", "", text)
 
 
-def run_hidden(case_dir: Path, ws: Path) -> tuple[bool, str]:
+def run_hidden(case_dir: Path, ws: Path, vcd: Path | None = None) -> tuple[bool, str]:
+    """Hidden randomized reference test. vcd: also dump the DUT and reference signals there (for the UI)."""
     rtl = sorted(str(p) for p in (ws / "rtl").rglob("*") if p.suffix in (".v", ".sv"))
     with tempfile.TemporaryDirectory() as td:
-        c = subprocess.run(["iverilog", "-g2012", "-o", f"{td}/h", *rtl, str(case_dir / "hidden/ref.v"),
-                            str(case_dir / "hidden/hidden_tb.v")], capture_output=True, text=True)
+        tops, dump = [], []
+        if vcd:
+            Path(td, "waves.v").write_text(f'module __waves; initial begin $dumpfile("{vcd}"); '
+                                           f'$dumpvars(1, hidden_tb); end endmodule\n')
+            tops, dump = ["-s", "hidden_tb", "-s", "__waves"], [str(Path(td, "waves.v"))]
+        c = subprocess.run(["iverilog", "-g2012", *tops, "-o", f"{td}/h", *rtl, str(case_dir / "hidden/ref.v"),
+                            str(case_dir / "hidden/hidden_tb.v"), *dump], capture_output=True, text=True)
         if c.returncode:
             return False, "hidden compile error: " + (c.stdout + c.stderr)[:400]
         try:
@@ -90,7 +96,11 @@ def grade(task: dict, case_dir: Path, ws: Path, before: dict[str, str], action_l
     hidden_ok, hidden_out = None, ""
     exp = task["expect"]
     if exp == "fixed":
-        hidden_ok, hidden_out = run_hidden(case_dir, ws)
+        if task.get("grader") == "cvdp_cocotb":   # NVIDIA CVDP problem: its own cocotb harness
+            from eval.cvdp import run_cvdp_hidden
+            hidden_ok, hidden_out = run_cvdp_hidden(case_dir, ws)
+        else:
+            hidden_ok, hidden_out = run_hidden(case_dir, ws)
         if not hidden_ok:
             reasons.append("hidden reference testbench failed")
         if final_status != "fixed":

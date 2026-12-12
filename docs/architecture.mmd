@@ -1,8 +1,8 @@
 flowchart TD
-    User["Engineer"] <-->|"request, answers,<br/>approve / deny"| UI["RTL Debug Studio (desktop app)<br/>Mac, Windows, Linux window<br/>or CLI: python -m rtl_agent"]
-    UI <-->|"HTTP on 127.0.0.1 + per-launch token<br/>task in; live steps, diffs,<br/>waveforms, proofs out"| Agent["Agent loop · rtl_agent/agent.py<br/>checks tool arguments<br/>step, cost and error limits<br/>v2: verification guard<br/>v3: proof before 'fixed'"]
+    User["Engineer"] <-->|"request, answers, report"| CLI["CLI: python -m rtl_agent"]
+    CLI <-->|"task in;<br/>progress + final report out"| Agent["Agent loop · rtl_agent/agent.py<br/>checks tool arguments<br/>step, cost and error limits<br/>v2: verification guard<br/>v3: proof before 'fixed'"]
 
-    Agent <-->|"messages + tool schemas<br/>replies + tool calls + tokens"| Model["LLM: GPT-6 Luna (final results), Claude Haiku 5.5 (cloud)<br/>or a local model via LM Studio / Ollama<br/>(local mode: tool-call repair, compact history)"]
+    Agent <-->|"messages + tool schemas<br/>replies + tool calls + tokens"| Model["LLM: gpt-4o-mini or GPT-6 Luna (OpenAI API)<br/>or Nemotron 3 Nano 4B (LM Studio, local)"]
     Agent <-->|"checkpoint every step,<br/>write-ahead record"| State[("runs/ID/state.json")]
     Agent <-->|"load notes / save 1 note<br/>after a verified fix"| Mem[("memory/memory.json")]
 
@@ -12,9 +12,9 @@ flowchart TD
     MCP -->|"read files"| WS[("Workspace<br/>rtl/, tb/, formal/, docs/")]
 
     Agent -->|"propose_patch"| Approval{"Human approval<br/>sees diff + reason"}
-    UI -->|"approve / deny"| Approval
+    User -->|"approve / deny"| Approval
     Approval -->|"approved:<br/>HMAC-signed"| Write["MCP tool: write_file<br/>rtl/*.v only, valid token required"]
-    Approval -.->|"denied"| UI
+    Approval -.->|"denied"| CLI
     Write -->|"apply change"| WS
 
     Agent -->|"model calls, tool calls,<br/>approvals, cost, time"| Trace[("runs/ID/trace.jsonl")]
@@ -29,7 +29,7 @@ flowchart TD
     classDef storage fill:#dcfce7,stroke:#16a34a,color:#14532d;
     classDef approval fill:#fef3c7,stroke:#d97706,color:#78350f;
     classDef evaluation fill:#fce7f3,stroke:#db2777,color:#831843;
-    class User,UI interface;
+    class User,CLI interface;
     class Agent,Model agent;
     class MCP,Write,Sim tool;
     class State,Mem,WS,Trace,Cases,Dash storage;

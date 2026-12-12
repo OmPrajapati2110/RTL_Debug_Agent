@@ -1,5 +1,5 @@
 {
- "cases": 40,
+ "cases": 48,
  "problems": 0,
  "rows": [
   [
@@ -241,6 +241,54 @@
    "-",
    "-",
    "-"
+  ],
+  [
+   "d01_skid_buffer",
+   "PASSED/PASSED",
+   "True/False",
+   "PROVEN/FAILED"
+  ],
+  [
+   "d02_credit_flow",
+   "PASSED/PASSED",
+   "True/False",
+   "PROVEN/FAILED"
+  ],
+  [
+   "d03_warp_sched",
+   "PASSED/PASSED",
+   "True/False",
+   "PROVEN/FAILED"
+  ],
+  [
+   "d04_secded",
+   "PASSED/PASSED",
+   "True/False",
+   "PROVEN/FAILED"
+  ],
+  [
+   "d05_scoreboard",
+   "PASSED/PASSED",
+   "True/False",
+   "PROVEN/FAILED"
+  ],
+  [
+   "d06_plru4",
+   "PASSED/PASSED",
+   "True/False",
+   "PROVEN/FAILED"
+  ],
+  [
+   "d07_fifo_handshake",
+   "PASSED/PASSED",
+   "True/False",
+   "PROVEN/FAILED"
+  ],
+  [
+   "d08_axi_wrap",
+   "PASSED/PASSED",
+   "True/False",
+   "PROVEN/FAILED"
   ]
  ]
 }

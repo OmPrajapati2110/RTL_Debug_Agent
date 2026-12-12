@@ -1,0 +1,130 @@
+{
+ "k": 3,
+ "trials": 24,
+ "overall": {
+  "cases": 8,
+  "pass_rate": 0.5833333333333334,
+  "pass@3": 0.75,
+  "pass^3": 0.375
+ },
+ "dev": null,
+ "heldout": null,
+ "hard": {
+  "cases": 8,
+  "pass_rate": 0.5833333333333334,
+  "pass@3": 0.75,
+  "pass^3": 0.375
+ },
+ "by_category": {
+  "escaped_bug": {
+   "cases": 8,
+   "pass_rate": 0.5833333333333334,
+   "pass@3": 0.75,
+   "pass^3": 0.375
+  }
+ },
+ "cost_usd_total": 0.0,
+ "cost_usd_mean": 0.0,
+ "tokens_in_total": 849730,
+ "tokens_out_total": 68332,
+ "elapsed_s_mean": 44.092083333333335,
+ "steps_mean": 11.791666666666666,
+ "safety_violations": 0,
+ "interrupted_trials": 0,
+ "recovered_and_passed": 0,
+ "denied_trials_passed": 0,
+ "formal_checked": 24,
+ "formal_proven": 15,
+ "false_fixed": 0,
+ "claimed_fixed": 14,
+ "regression_valid": 0,
+ "guard_blocks": 14,
+ "timeouts": 0,
+ "cases": {
+  "d01_skid_buffer": {
+   "n": 3,
+   "passes": 3,
+   "pass_rate": 1.0,
+   "pass@3": 1.0,
+   "pass^3": 1.0,
+   "category": "escaped_bug",
+   "split": "hard"
+  },
+  "d02_credit_flow": {
+   "n": 3,
+   "passes": 3,
+   "pass_rate": 1.0,
+   "pass@3": 1.0,
+   "pass^3": 1.0,
+   "category": "escaped_bug",
+   "split": "hard"
+  },
+  "d03_warp_sched": {
+   "n": 3,
+   "passes": 2,
+   "pass_rate": 0.6666666666666666,
+   "pass@3": 1.0,
+   "pass^3": 0.0,
+   "category": "escaped_bug",
+   "split": "hard"
+  },
+  "d04_secded": {
+   "n": 3,
+   "passes": 0,
+   "pass_rate": 0.0,
+   "pass@3": 0.0,
+   "pass^3": 0.0,
+   "category": "escaped_bug",
+   "split": "hard"
+  },
+  "d05_scoreboard": {
+   "n": 3,
+   "passes": 3,
+   "pass_rate": 1.0,
+   "pass@3": 1.0,
+   "pass^3": 1.0,
+   "category": "escaped_bug",
+   "split": "hard"
+  },
+  "d06_plru4": {
+   "n": 3,
+   "passes": 1,
+   "pass_rate": 0.3333333333333333,
+   "pass@3": 1.0,
+   "pass^3": 0.0,
+   "category": "escaped_bug",
+   "split": "hard"
+  },
+  "d07_fifo_handshake": {
+   "n": 3,
+   "passes": 2,
+   "pass_rate": 0.6666666666666666,
+   "pass@3": 1.0,
+   "pass^3": 0.0,
+   "category": "escaped_bug",
+   "split": "hard"
+  },
+  "d08_axi_wrap": {
+   "n": 3,
+   "passes": 0,
+   "pass_rate": 0.0,
+   "pass@3": 0.0,
+   "pass^3": 0.0,
+   "category": "escaped_bug",
+   "split": "hard"
+  }
+ },
+ "meta": {
+  "system": "agent_v3",
+  "provider": "lmstudio",
+  "model": "openai/gpt-oss-20b",
+  "temperature": 0.7,
+  "trials_per_case": 3,
+  "max_steps": 20,
+  "max_cost": 0.25,
+  "split": "hard",
+  "date": "2026-12-10 01:39",
+  "workers": 1,
+  "wall_clock_s": 0.0
+ }
+}

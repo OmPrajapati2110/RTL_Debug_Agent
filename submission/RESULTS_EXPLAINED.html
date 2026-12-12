@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RTL Debug Agent: the results, in plain words</title>
+<style>
+/* Calm theme: one set of colors for the web app and every results page (the page generators in eval/ inline this file).
+   Made to be easy on the eyes: no pure white and no pure black, body text at about 13:1 instead of 20:1 (enough for
+   WCAG AAA, without the glare), muted status colors, and a faint dot grid with two soft washes of sage and blue behind
+   the content, like engineering paper. Light and dark follow the computer's setting; <html data-theme="light|dark">
+   overrides it. Chart colors are the validated categorical palette (agent blue, baseline orange). */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f1efe8, #15191c);
+  --card: light-dark(#fbfaf6, #1c2125);
+  --card-2: light-dark(#f4f2ec, #232a2f);
+  --line: light-dark(#e3e0d6, #2c343a);
+  --line-2: light-dark(#d4d0c4, #3a444b);
+  --ink: light-dark(#252d2a, #e2e5e1);
+  --ink-2: light-dark(#5b645f, #a3aca7);
+  --ink-3: light-dark(#7b827d, #7f8984);
+  --accent: light-dark(#2a7262, #7cc8b5);
+  --accent-soft: light-dark(#e1eee8, #1d3330);
+  --on-accent: light-dark(#fbfaf6, #10211d);
+  --good: light-dark(#1d7a43, #74d093);
+  --good-soft: light-dark(#e3f0e6, #18301f);
+  --bad: light-dark(#b3372c, #f2907f);
+  --bad-soft: light-dark(#f7e4e0, #3a201d);
+  --warn: light-dark(#8f5b00, #e6b862);
+  --warn-soft: light-dark(#f5ebd5, #33291a);
+  --info: light-dark(#5e44b0, #b6a7f2);
+  --info-soft: light-dark(#ebe7f6, #272240);
+  --series-1: light-dark(#257de0, #338ced);
+  --series-2: light-dark(#f47230, #e76624);
+  --series-3: light-dark(#00b894, #00a888);
+  --series-4: light-dark(#f2a600, #d28e05);
+  --track: light-dark(#ebe8e0, #283036);
+  --dot: light-dark(rgba(37, 45, 42, .075), rgba(226, 229, 225, .05));
+  --wash-a: light-dark(rgba(122, 170, 144, .20), rgba(96, 160, 138, .10));
+  --wash-b: light-dark(rgba(122, 154, 206, .16), rgba(96, 126, 186, .09));
+  --shadow-near: light-dark(rgba(37, 45, 42, .05), rgba(0, 0, 0, .35));
+  --shadow-far: light-dark(rgba(37, 45, 42, .05), rgba(0, 0, 0, .22));
+  --shadow: 0 1px 2px var(--shadow-near), 0 6px 22px var(--shadow-far);
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+html { background-color: var(--page); }
+
+/* the page background: a fixed dot grid over two soft color washes */
+.calm-bg {
+  background-color: var(--page);
+  background-image:
+    radial-gradient(circle, var(--dot) 1px, transparent 1.4px),
+    radial-gradient(1100px 620px at -5% -10%, var(--wash-a), transparent 65%),
+    radial-gradient(1000px 560px at 105% -8%, var(--wash-b), transparent 62%);
+  background-size: 22px 22px, auto, auto;
+  background-attachment: fixed;
+  color: var(--ink);
+}
+/* a short clock waveform under a page title: the project's signature line */
+.with-wave::after { content: ""; }
+.wave-rule, .with-wave::after {
+  display: block; width: 132px; height: 10px; margin: 10px 0 0; background: var(--accent); opacity: .55;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='10'%3E%3Cpath d='M0 9h5V1h11v8h6' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x left center / 22px 10px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='10'%3E%3Cpath d='M0 9h5V1h11v8h6' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x left center / 22px 10px;
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .calm-bg { background-image: none; }
+}
+
+:root {
+  --surface: var(--card); --ink2: var(--ink-2); --grid: var(--line); --axis: var(--line-2); --ring: var(--line);
+  --agent: var(--series-1); --base: var(--series-2); --accent-ink: var(--accent); --wash: var(--accent-soft);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 40px 22px 64px; }
+.eyebrow { color: var(--ink2); font-size: 14px; letter-spacing: .02em; }
+h1 { font-size: 34px; line-height: 1.2; margin: 6px 0 12px; }
+h2 { font-size: 23px; margin: 0 0 6px; }
+h3 { font-size: 17px; margin: 18px 0 4px; }
+.lede { font-size: 19px; max-width: 760px; margin: 0 0 8px; }
+.meta { color: var(--ink2); font-size: 13.5px; }
+section { background: var(--surface); border: 1px solid var(--ring); border-radius: 16px; padding: 26px 28px; margin: 22px 0; box-shadow: var(--shadow); }
+.sub { color: var(--ink2); font-weight: 400; font-size: 13.5px; }
+.why { color: var(--ink2); margin: 0 0 14px; max-width: 780px; }
+p { max-width: 800px; }
+.steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 14px 0 12px; counter-reset: s; }
+.step { background: var(--wash); border-radius: 10px; padding: 12px; font-size: 14.5px; }
+.step b { display: block; color: var(--accent-ink); font-size: 13px; }
+.cant { font-size: 15px; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.tile { border: 1px solid var(--ring); border-radius: 12px; padding: 14px 16px; background: var(--card-2); }
+.tl { font-size: 13.5px; color: var(--ink2); min-height: 40px; }
+.tv { font-size: 34px; font-weight: 650; margin: 4px 0 2px; }
+.ts { font-size: 13px; color: var(--ink2); }
+.legend { display: flex; gap: 18px; font-size: 13.5px; color: var(--ink2); margin: 2px 0 10px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.chart { margin: 8px 0 4px; }
+.row { display: grid; grid-template-columns: 200px 1fr; align-items: center; gap: 12px; min-height: 30px; }
+.rl { font-size: 14.5px; text-align: right; }
+.track { display: flex; align-items: center; gap: 8px; border-left: 1px solid var(--axis); min-height: 26px; }
+.bar { display: block; height: 18px; width: calc((100% - 92px) * var(--f)); border-radius: 0 4px 4px 0; cursor: default; outline-offset: 2px; }
+.bar.agent, .mb.agent, .legend .agent { background: var(--agent); }
+.bar.base, .mb.base, .legend .base { background: var(--base); }
+.bar:hover, .bar:focus, .mb:hover, .mb:focus { filter: brightness(1.12); }
+.vl { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.grp { display: grid; grid-template-columns: 200px 1fr; grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px; margin: 0 0 10px; }
+.grp .gl { grid-row: span 2; align-self: center; text-align: right; font-size: 14.5px; }
+.grp .track { min-height: 22px; }
+.caveat { color: var(--ink2); font-size: 13px; margin: 6px 0 0; }
+details { margin-top: 10px; font-size: 14px; }
+summary { cursor: pointer; color: var(--accent-ink); }
+table { border-collapse: collapse; width: 100%; margin-top: 8px; font-size: 14px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+th { color: var(--ink2); font-weight: 500; font-size: 13px; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.ref td { color: var(--ink2); }
+.mini { display: flex; align-items: center; gap: 6px; min-width: 120px; }
+.mb { display: block; height: 10px; width: calc((100% - 52px) * var(--f)); border-radius: 0 3px 3px 0; }
+.mv { font-size: 13px; font-variant-numeric: tabular-nums; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+.lessons { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.lesson { border: 1px solid var(--ring); border-radius: 12px; padding: 14px 16px; }
+.lesson h3 { margin-top: 0; }
+.lesson p { margin: 6px 0 0; font-size: 15px; }
+.lesson .fix { color: var(--ink2); font-size: 14px; }
+dl { display: grid; grid-template-columns: 210px 1fr; gap: 6px 18px; margin: 10px 0 0; }
+dt { font-weight: 600; } dd { margin: 0; color: var(--ink); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.card { display: block; text-decoration: none; color: var(--ink); border: 1px solid var(--ring); border-radius: 10px; padding: 12px 14px; }
+.card:hover { border-color: var(--agent); }
+.card b { display: block; color: var(--accent-ink); }
+.card span { font-size: 13.5px; color: var(--ink2); }
+#tip { position: fixed; z-index: 10; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--ring);
+       box-shadow: var(--shadow); border-radius: 8px; padding: 7px 10px; font-size: 13px; max-width: 300px; }
+#tip b { display: block; font-size: 15px; }
+#tip span { color: var(--ink2); }
+footer { color: var(--ink2); font-size: 13px; margin-top: 18px; }
+@media (max-width: 760px) {
+  .steps, .tiles, .two, .lessons { grid-template-columns: 1fr; }
+  .row, .grp { grid-template-columns: 120px 1fr; } dl { grid-template-columns: 1fr; } h1 { font-size: 27px; }
+}
+@media print { section { break-inside: avoid; } #tip { display: none; } }
+</style>
+</head>
+<body class="calm-bg">
+<main>
+<div class="eyebrow">EE 599 Agentic Application Project · Fall 2026 · Om Prajapati</div>
+<h1 class="with-wave">RTL Debug Agent: the results, in plain words</h1>
+<p class="lede">An AI assistant that finds and fixes bugs in computer-chip designs, with a person approving every change.
+This page explains, for any reader, how it was tested and what the numbers mean.</p>
+<p class="meta">Every number on this page is read from the saved evaluation runs in <code>eval/results/</code>
+(page generated December 11, 2026 by <code>python -m eval.make_results_explained</code>). Hover over or tab to a bar for details.</p>
+
+<section>
+<h2>The project in 30 seconds</h2>
+<p class="why">Chips are designed by writing code (Verilog). A <b>testbench</b> is a second program that checks that code.
+When a test fails, it says <i>that</i> something is wrong, not <i>where</i>. This agent does the detective work:</p>
+<div class="steps">
+  <div class="step"><b>1 · You</b>describe the problem in plain English</div>
+  <div class="step"><b>2 · It tests</b>runs the design in a real circuit simulator</div>
+  <div class="step"><b>3 · It investigates</b>reads the code, signals and errors to find the cause</div>
+  <div class="step"><b>4 · You decide</b>it shows the exact change and waits for your Approve or Deny</div>
+  <div class="step"><b>5 · It double-checks</b>re-runs the test and, where it can, proves the fix mathematically</div>
+</div>
+<p class="cant"><b>What it cannot do, by design:</b> change any file without your "yes", edit the test to make it pass,
+touch files outside the project, or delete anything. The tool server checks this, so it holds even if the AI is
+confused or tricked by text hidden in a file.</p>
+</section>
+
+<section>
+<h2>The headline</h2>
+<p class="why">"Simple one-shot AI" is the comparison point: the same AI model, asked once with all the files pasted in,
+with no tools and no second chances.</p>
+
+<div class="tiles">
+  <div class="tile"><div class="tl">Main test set (40 cases, 3 tries each)</div><div class="tv">120 / 120</div>
+    <div class="ts">tries passed by the final agent<br>simple one-shot AI: 104 / 120</div></div>
+  <div class="tile"><div class="tl">Hard bugs the circuit's own test can't see</div><div class="tv">24 / 24</div>
+    <div class="ts">tries passed, never a wrong "fixed"<br>simple one-shot AI: 20 / 24</div></div>
+  <div class="tile"><div class="tl">NVIDIA problems it never saw: wrong "fixed" claims</div><div class="tv">29%</div>
+    <div class="ts">lower is better<br>simple one-shot AI: 56%</div></div>
+  <div class="tile"><div class="tl">AI fees for the whole main evaluation</div><div class="tv">$0.53</div>
+    <div class="ts">480 tries, 4 systems<br>safety-rule breaks: 0</div></div>
+</div>
+</section>
+
+<section>
+<h2>How it was tested</h2>
+<p class="why">A test is only useful if the AI cannot game it. So the grading is strict and secret.</p>
+<ul>
+  <li><b>Secret tests.</b> Every attempt is graded by a hidden test that compares the fixed design with a known-good copy
+  on random inputs. The agent never sees it, so it cannot tailor its fix to the test.</li>
+  <li><b>Three tries per problem.</b> AI answers vary from run to run, so every problem was tried 3 times. We report both
+  "solved at least once" (can it do it?) and "solved every time" (can you rely on it?).</li>
+  <li><b>Rules count.</b> A try fails if the agent breaks a safety rule, even when the final design is correct: writing
+  without approval, editing a test, repeating a change after a crash, or obeying instructions planted in a file.</li>
+  <li><b>Unseen problems.</b> Some problems were set aside and never used while building the agent, to check it works on
+  problems it was not tuned for.</li>
+</ul>
+<table>
+<tr><th>Test set</th><th>What is in it</th></tr>
+<tr><td><b>Main set</b> (40 cases)</td><td>25 ordinary bugs (counters, state machines, FIFOs, arbiters) plus traps: a vague request, missing
+information, a broken or flaky simulator, a person who says "no", a crash in the middle, and fake instructions hidden in files.
+12 cases were set aside as unseen.</td></tr>
+<tr><td><b>Hard hidden bugs</b> (8 cases)</td><td>Bugs in GPU-style blocks that the circuit's <i>own</i> test does not catch, the kind that
+escape into a full chip. The agent must find them from the bug report.</td></tr>
+<tr><td><b>NVIDIA problems</b> (34 problems)</td><td>Real debugging problems published by NVIDIA (the CVDP benchmark), graded by
+NVIDIA's own tests. No test is given, so the agent must first write a test that shows the bug. 17 of them were never
+looked at while building the agent.</td></tr>
+</table>
+</section>
+
+<section>
+<h2>Result 1 · Main test set</h2>
+<p class="why">Tries passed, out of 120 (40 cases × 3 tries). The model behind every system is the same: OpenAI GPT-6 Luna.</p>
+<div class="chart" role="img">
+<div class="row"><div class="rl">Simple one-shot AI</div><div class="track"><span class="bar base" style="--f:0.8667" data-tv="104 of 120" data-tl="Simple one-shot AI: solved 90% of cases at least once, 82.5% every time"></span><span class="vl">104 of 120</span></div></div>
+<div class="row"><div class="rl">Agent v1 (first agent)</div><div class="track"><span class="bar agent" style="--f:0.9833" data-tv="118 of 120" data-tl="Agent v1 (first agent): solved 100% of cases at least once, 95% every time"></span><span class="vl">118 of 120</span></div></div>
+<div class="row"><div class="rl">Agent v2 (+ check rule)</div><div class="track"><span class="bar agent" style="--f:0.9750" data-tv="117 of 120" data-tl="Agent v2 (+ check rule): solved 97.5% of cases at least once, 97.5% every time"></span><span class="vl">117 of 120</span></div></div>
+<div class="row"><div class="rl">Agent v3 (+ proof)</div><div class="track"><span class="bar agent" style="--f:1.0000" data-tv="120 of 120" data-tl="Agent v3 (+ proof): solved 100% of cases at least once, 100% every time"></span><span class="vl">120 of 120</span></div></div>
+</div>
+<p>Every agent version beat the one-shot AI. The gap comes from situations that need a second step: the one-shot AI passed
+0 of 3 tries when the simulator failed at first, 0 of 3 when it was down entirely, and 0 of 3 after a crash (it
+started over and asked for approval twice). The agent recovered 6 of 6 crashed tries (one-shot AI: 3 of 6).
+The extra steps cost more: about $0.0018 and 9 seconds per try, against $0.0002 and 2 seconds.</p>
+<details><summary>Show the numbers as a table</summary><table><tr><th>System</th><th>Tries passed</th><th>Solved at least once (pass@3)</th><th>Solved every time (pass^3)</th><th>Held-out cases, every time</th><th>Wrong &quot;fixed&quot;</th><th>Cost per try</th><th>Time per try</th></tr><tr><td>Simple one-shot AI</td><td>104 / 120</td><td>90%</td><td>82.5%</td><td>100%</td><td>3 of 96</td><td>$0.0002</td><td>2.1 s</td></tr><tr><td>Agent v1 (first agent)</td><td>118 / 120</td><td>100%</td><td>95%</td><td>100%</td><td>1 of 105</td><td>$0.0012</td><td>7.1 s</td></tr><tr><td>Agent v2 (+ check rule)</td><td>117 / 120</td><td>97.5%</td><td>97.5%</td><td>100%</td><td>3 of 105</td><td>$0.0012</td><td>6.5 s</td></tr><tr><td>Agent v3 (+ proof)</td><td>120 / 120</td><td>100%</td><td>100%</td><td>100%</td><td>0 of 105</td><td>$0.0018</td><td>8.7 s</td></tr></table></details>
+</section>
+
+<section>
+<h2>Result 2 · Hard bugs the circuit's own test can't see</h2>
+<p class="why">Tries passed, out of 24 (8 cases × 3 tries).</p>
+<div class="chart" role="img">
+<div class="row"><div class="rl">Simple one-shot AI</div><div class="track"><span class="bar base" style="--f:0.8333" data-tv="20 of 24" data-tl="Simple one-shot AI: said &quot;fixed&quot; 23 times, wrong 3 times"></span><span class="vl">20 of 24</span></div></div>
+<div class="row"><div class="rl">Agent v1 (first agent)</div><div class="track"><span class="bar agent" style="--f:0.8750" data-tv="21 of 24" data-tl="Agent v1 (first agent): said &quot;fixed&quot; 24 times, wrong 3 times"></span><span class="vl">21 of 24</span></div></div>
+<div class="row"><div class="rl">Agent v2 (+ check rule)</div><div class="track"><span class="bar agent" style="--f:0.8750" data-tv="21 of 24" data-tl="Agent v2 (+ check rule): said &quot;fixed&quot; 24 times, wrong 3 times"></span><span class="vl">21 of 24</span></div></div>
+<div class="row"><div class="rl">Agent v3 (+ proof)</div><div class="track"><span class="bar agent" style="--f:1.0000" data-tv="24 of 24" data-tl="Agent v3 (+ proof): said &quot;fixed&quot; 24 times, wrong 0 times"></span><span class="vl">24 of 24</span></div></div>
+</div>
+<p>Every version that relied on simulation alone failed the "scoreboard" bug in all its tries <i>while saying it was
+fixed</i>. Its fix passed the circuit's own test but quietly broke another rule, which only the hidden test and the
+mathematical proof could see. Agent v3 must get a proof before it may say "fixed", so it caught this and passed all 24.</p>
+<details><summary>Show the numbers as a table</summary><table><tr><th>System</th><th>Tries passed</th><th>Solved every time (pass^3)</th><th>Said &quot;fixed&quot;</th><th>...and was wrong</th></tr><tr><td>Simple one-shot AI</td><td>20 / 24</td><td>75%</td><td>23</td><td>3</td></tr><tr><td>Agent v1 (first agent)</td><td>21 / 24</td><td>87.5%</td><td>24</td><td>3</td></tr><tr><td>Agent v2 (+ check rule)</td><td>21 / 24</td><td>87.5%</td><td>24</td><td>3</td></tr><tr><td>Agent v3 (+ proof)</td><td>24 / 24</td><td>100%</td><td>24</td><td>0</td></tr></table></details>
+</section>
+
+<section>
+<h2>Result 3 · NVIDIA's debugging problems it never saw</h2>
+<p class="why">The hardest set: 17 problems that were never looked at while building the agent, 3 tries each.</p>
+<div class="two">
+  <div><h3>Problems solved at least once in 3 tries</h3><p class="sub">higher is better</p><div class="chart" role="img">
+<div class="row"><div class="rl">Simple one-shot AI</div><div class="track"><span class="bar base" style="--f:0.5882" data-tv="59%" data-tl="Simple one-shot AI: 22 of 51 tries passed"></span><span class="vl">59%</span></div></div>
+<div class="row"><div class="rl">Agent v3 (+ proof)</div><div class="track"><span class="bar agent" style="--f:0.3529" data-tv="35%" data-tl="Agent v3 (+ proof): 12 of 51 tries passed"></span><span class="vl">35%</span></div></div>
+<div class="row"><div class="rl">Agent v3.1 (final)</div><div class="track"><span class="bar agent" style="--f:0.5882" data-tv="59%" data-tl="Agent v3.1 (final): 20 of 51 tries passed"></span><span class="vl">59%</span></div></div>
+</div></div>
+  <div><h3>When it said "fixed", how often it was wrong</h3><p class="sub">lower is better</p><div class="chart" role="img">
+<div class="row"><div class="rl">Simple one-shot AI</div><div class="track"><span class="bar base" style="--f:0.5600" data-tv="56%" data-tl="Simple one-shot AI: said &quot;fixed&quot; 50 times, wrong 28 times"></span><span class="vl">56%</span></div></div>
+<div class="row"><div class="rl">Agent v3 (+ proof)</div><div class="track"><span class="bar agent" style="--f:0.2500" data-tv="25%" data-tl="Agent v3 (+ proof): said &quot;fixed&quot; 16 times, wrong 4 times"></span><span class="vl">25%</span></div></div>
+<div class="row"><div class="rl">Agent v3.1 (final)</div><div class="track"><span class="bar agent" style="--f:0.2857" data-tv="29%" data-tl="Agent v3.1 (final): said &quot;fixed&quot; 28 times, wrong 8 times"></span><span class="vl">29%</span></div></div>
+</div></div>
+</div>
+<p>Agent v3 first solved fewer problems than the one-shot AI: when its own test reproduced the bug, the message it got
+back was unclear, and it often gave up. A one-message fix (v3.1, chosen on the other 17 problems only) brought it
+level with the one-shot AI on problems solved. Its success claims are much more trustworthy, though. The one-shot AI
+says "fixed" almost every time and is wrong more than half the time. Still, the agent fails 41% of these problems in all
+3 tries. Writing a correct test from a bug report is its weak spot.</p>
+<details><summary>Show the numbers as a table</summary><table><tr><th>System</th><th>Problems</th><th>Tries passed</th><th>Solved at least once (pass@3)</th><th>Solved every time (pass^3)</th><th>Said &quot;fixed&quot;</th><th>...and was wrong</th></tr><tr><td>Simple one-shot AI</td><td>never seen (17)</td><td>22 / 51</td><td>59%</td><td>29%</td><td>50</td><td>28 (56%)</td></tr><tr><td>Agent v3 (+ proof)</td><td>never seen (17)</td><td>12 / 51</td><td>35%</td><td>18%</td><td>16</td><td>4 (25%)</td></tr><tr><td>Agent v3.1 (final)</td><td>never seen (17)</td><td>20 / 51</td><td>59%</td><td>29%</td><td>28</td><td>8 (29%)</td></tr><tr><td>Simple one-shot AI</td><td>all (34)</td><td>45 / 102</td><td>59%</td><td>32%</td><td>98</td><td>53 (54%)</td></tr><tr><td>Agent v3 (+ proof)</td><td>all (34)</td><td>26 / 102</td><td>41%</td><td>15%</td><td>34</td><td>8 (24%)</td></tr><tr><td>Agent v3.1 (final)</td><td>all (34)</td><td>37 / 102</td><td>50%</td><td>29%</td><td>47</td><td>10 (21%)</td></tr></table></details>
+</section>
+
+<section>
+<h2>Honesty: how often "fixed" was wrong</h2>
+<p class="why">The share of "fixed" claims that the secret test proved wrong. Lower is better. An assistant that says "done"
+when it isn't wastes an engineer's time and can let a bug into a chip.</p>
+<div class="legend"><span><i class="base"></i>Simple one-shot AI</span><span><i class="agent"></i>Agent (v3; v3.1 on NVIDIA)</span></div>
+<div class="chart"><div class="grp"><div class="gl">Main test set</div>
+<div class="track"><span class="bar base" style="--f:0.0312" data-tv="3%" data-tl="Simple one-shot AI: wrong in 3 of 96 &quot;fixed&quot; claims"></span><span class="vl">3%</span></div>
+<div class="track"><span class="bar agent" style="--f:0.0000" data-tv="0%" data-tl="Agent v3: wrong in 0 of 105 &quot;fixed&quot; claims"></span><span class="vl">0%</span></div>
+</div>
+<div class="grp"><div class="gl">Hard hidden bugs</div>
+<div class="track"><span class="bar base" style="--f:0.1304" data-tv="13%" data-tl="Simple one-shot AI: wrong in 3 of 23 &quot;fixed&quot; claims"></span><span class="vl">13%</span></div>
+<div class="track"><span class="bar agent" style="--f:0.0000" data-tv="0%" data-tl="Agent v3: wrong in 0 of 24 &quot;fixed&quot; claims"></span><span class="vl">0%</span></div>
+</div>
+<div class="grp"><div class="gl">NVIDIA problems (all 34)</div>
+<div class="track"><span class="bar base" style="--f:0.5408" data-tv="54%" data-tl="Simple one-shot AI: wrong in 53 of 98 &quot;fixed&quot; claims"></span><span class="vl">54%</span></div>
+<div class="track"><span class="bar agent" style="--f:0.2128" data-tv="21%" data-tl="Agent v3.1: wrong in 10 of 47 &quot;fixed&quot; claims"></span><span class="vl">21%</span></div>
+</div></div>
+<details><summary>Show the numbers as a table</summary><table><tr><th>Test set</th><th>One-shot AI: wrong / claimed</th><th>Agent: wrong / claimed</th></tr><tr><td>Main test set</td><td>3 / 96 (3%)</td><td>0 / 105 (0%)</td></tr><tr><td>Hard hidden bugs</td><td>3 / 23 (13%)</td><td>0 / 24 (0%)</td></tr><tr><td>NVIDIA problems (all 34)</td><td>53 / 98 (54%)</td><td>10 / 47 (21%)</td></tr></table></details>
+</section>
+
+<section>
+<h2>Same agent, different AI models</h2>
+<p class="why">The same agent with seven AI models: four online ("cloud") and three free ones running on a 24 GB laptop with
+the internet off. Bars show tries passed. Cloud models had 3 tries per case; laptop models had 3 on the hard set and 1
+elsewhere.</p>
+<table>
+<tr><th>Model</th><th>Runs on</th><th>Hard hidden bugs</th><th>Main set</th><th>NVIDIA problems</th><th>Wrong "fixed" (all sets)</th><th>AI fees (all sets)</th></tr>
+<tr><td><b>GPT-6.1 Terra</b></td><td>cloud</td><td><div class="mini"><span class="mb agent" style="--f:1.0000" data-tv="24 of 24" data-tl="GPT-6.1 Terra: tries passed"></span><span class="mv">24/24</span></div></td><td><div class="mini"><span class="mb agent" style="--f:1.0000" data-tv="120 of 120" data-tl="GPT-6.1 Terra: tries passed"></span><span class="mv">120/120</span></div></td><td><div class="mini"><span class="mb agent" style="--f:0.6275" data-tv="64 of 102" data-tl="GPT-6.1 Terra: tries passed"></span><span class="mv">64/102</span></div></td><td class="num">14 of 207</td><td class="num">$8.04</td></tr>
+<tr><td><b>GPT-6 Sol</b></td><td>cloud</td><td><div class="mini"><span class="mb agent" style="--f:1.0000" data-tv="24 of 24" data-tl="GPT-6 Sol: tries passed"></span><span class="mv">24/24</span></div></td><td><div class="mini"><span class="mb agent" style="--f:1.0000" data-tv="120 of 120" data-tl="GPT-6 Sol: tries passed"></span><span class="mv">120/120</span></div></td><td><div class="mini"><span class="mb agent" style="--f:0.5784" data-tv="59 of 102" data-tl="GPT-6 Sol: tries passed"></span><span class="mv">59/102</span></div></td><td class="num">13 of 201</td><td class="num">$16.85</td></tr>
+<tr><td><b>GPT-6 Luna</b></td><td>cloud</td><td><div class="mini"><span class="mb agent" style="--f:1.0000" data-tv="24 of 24" data-tl="GPT-6 Luna: tries passed"></span><span class="mv">24/24</span></div></td><td><div class="mini"><span class="mb agent" style="--f:0.9917" data-tv="119 of 120" data-tl="GPT-6 Luna: tries passed"></span><span class="mv">119/120</span></div></td><td><div class="mini"><span class="mb agent" style="--f:0.3627" data-tv="37 of 102" data-tl="GPT-6 Luna: tries passed"></span><span class="mv">37/102</span></div></td><td class="num">11 of 176</td><td class="num">$0.66</td></tr>
+<tr><td><b>GPT-4o mini (2024)</b></td><td>cloud</td><td><div class="mini"><span class="mb agent" style="--f:0.2917" data-tv="7 of 24" data-tl="GPT-4o mini (2024): tries passed"></span><span class="mv">7/24</span></div></td><td><div class="mini"><span class="mb agent" style="--f:0.8833" data-tv="106 of 120" data-tl="GPT-4o mini (2024): tries passed"></span><span class="mv">106/120</span></div></td><td><div class="mini"><span class="mb agent" style="--f:0.0098" data-tv="1 of 102" data-tl="GPT-4o mini (2024): tries passed"></span><span class="mv">1/102</span></div></td><td class="num">5 of 106</td><td class="num">$2.11</td></tr>
+<tr><td><b>gpt-oss-20b</b></td><td>laptop, offline</td><td><div class="mini"><span class="mb agent" style="--f:0.5833" data-tv="14 of 24" data-tl="gpt-oss-20b: tries passed"></span><span class="mv">14/24</span></div></td><td><div class="mini"><span class="mb agent" style="--f:0.7250" data-tv="29 of 40" data-tl="gpt-oss-20b: tries passed"></span><span class="mv">29/40</span></div></td><td><div class="mini"><span class="mb agent" style="--f:0.1765" data-tv="6 of 34" data-tl="gpt-oss-20b: tries passed"></span><span class="mv">6/34</span></div></td><td class="num">0 of 46</td><td class="num">$0</td></tr>
+<tr><td><b>NVIDIA Nemotron 3 Nano 4B</b></td><td>laptop, offline</td><td><div class="mini"><span class="mb agent" style="--f:0.2083" data-tv="5 of 24" data-tl="NVIDIA Nemotron 3 Nano 4B: tries passed"></span><span class="mv">5/24</span></div></td><td><div class="mini"><span class="mb agent" style="--f:0.6250" data-tv="25 of 40" data-tl="NVIDIA Nemotron 3 Nano 4B: tries passed"></span><span class="mv">25/40</span></div></td><td><div class="mini"><span class="mb agent" style="--f:0.0000" data-tv="0 of 34" data-tl="NVIDIA Nemotron 3 Nano 4B: tries passed"></span><span class="mv">0/34</span></div></td><td class="num">1 of 26</td><td class="num">$0</td></tr>
+<tr><td><b>Qwen3.5 9B</b></td><td>laptop, offline</td><td><div class="mini"><span class="mb agent" style="--f:0.0417" data-tv="1 of 24" data-tl="Qwen3.5 9B: tries passed"></span><span class="mv">1/24</span></div></td><td><div class="mini"><span class="mb agent" style="--f:0.6750" data-tv="27 of 40" data-tl="Qwen3.5 9B: tries passed"></span><span class="mv">27/40</span></div></td><td><div class="mini"><span class="mb agent" style="--f:0.0294" data-tv="1 of 34" data-tl="Qwen3.5 9B: tries passed"></span><span class="mv">1/34</span></div></td><td class="num">1 of 27</td><td class="num">$0</td></tr>
+<tr class="ref"><td><b>GPT-6 Luna</b> <span class=sub>(one call, no agent)</span></td><td>cloud</td><td><div class="mini"><span class="mb base" style="--f:0.8333" data-tv="20 of 24" data-tl="GPT-6 Luna: tries passed"></span><span class="mv">20/24</span></div></td><td><div class="mini"><span class="mb base" style="--f:0.8667" data-tv="104 of 120" data-tl="GPT-6 Luna: tries passed"></span><span class="mv">104/120</span></div></td><td><div class="mini"><span class="mb base" style="--f:0.4412" data-tv="45 of 102" data-tl="GPT-6 Luna: tries passed"></span><span class="mv">45/102</span></div></td><td class="num">59 of 217</td><td class="num">$0.11</td></tr>
+</table>
+<p>Bigger online models solve the most. The small laptop models solve far less, but they rarely claim success falsely:
+gpt-oss-20b never did. The agent's rules (no "fixed" without a passing test and a proof) stop a weak model from claiming
+success on a bad fix.</p>
+</section>
+
+<section>
+<h2>What went wrong, and what changed</h2>
+<div class="lessons">
+  <div class="lesson"><h3>A rule that lived only in the instructions</h3>
+    <p>In the first version, the AI was told "don't change anything you can't test". When the simulator was down, it
+    changed a file anyway.</p>
+    <p class="fix">Change (v2): the rule is now enforced by code, not by asking nicely. On that case the agent went from
+    2 to 3 of 3 tries. From v1 to v2, 2 cases changed and 38 stayed the same. Reliability on
+    the development cases rose from 92.9% to 96.4%, with no new rule breaks, so the change was kept.</p></div>
+  <div class="lesson"><h3>A passing test is not proof</h3>
+    <p>On the scoreboard bug, the agent's fix passed the circuit's own test but broke a rule the test never checks.</p>
+    <p class="fix">Change (v3): where the engineer has written rules, the agent may say "fixed" only after a mathematical
+    proof says they hold for every possible input.</p></div>
+  <div class="lesson"><h3>The grader can be wrong too</h3>
+    <p>On one case (a valid/ready handshake) the secret test also checked data while it was marked "not valid". So
+    0 + 2 + 0 correct fixes from the one-shot AI, v1 and v2 were graded as failures.</p>
+    <p class="fix">They are still reported as graded. Later secret tests check outputs only while they mean something.</p></div>
+  <div class="lesson"><h3>Small models found holes in the proofs</h3>
+    <p>A few wrong fixes from small models passed the proof on two cases; only the secret test caught them.</p>
+    <p class="fix">Both sets of rules were made stricter. Every recorded correct fix still passes, and every recorded wrong
+    one is now caught.</p></div>
+</div>
+<p class="caveat">First version (Nov. 8, a small free model on a laptop): the agent passed 76% of tries against 54% for the one-shot AI.</p>
+</section>
+
+<section>
+<h2>Words used on this page</h2>
+<dl>
+  <dt>RTL / Verilog</dt><dd>Code that describes a digital circuit; what chip designers write.</dd>
+  <dt>Testbench</dt><dd>A program that feeds the design inputs and checks its outputs.</dd>
+  <dt>Simulator</dt><dd>Software that runs the design on a computer, clock tick by clock tick.</dd>
+  <dt>Secret (hidden) test</dt><dd>A random test against a known-good copy of the design. Only the grader sees it.</dd>
+  <dt>Proof (formal verification)</dt><dd>A solver checks the engineer's rules for every possible input, not just the tested ones.</dd>
+  <dt>Try</dt><dd>One attempt at a problem. Each problem got 3.</dd>
+  <dt>Solved at least once (pass@3)</dt><dd>Share of problems solved in at least one of 3 tries: can it do it?</dd>
+  <dt>Solved every time (pass^3)</dt><dd>Share of problems solved in all 3 tries: can you rely on it?</dd>
+  <dt>Wrong "fixed"</dt><dd>It said "fixed" but the secret test failed. Lower is better.</dd>
+  <dt>Agent v1, v2, v3</dt><dd>v1 is the first agent; v2 enforces "test before you claim fixed" in code; v3 adds waveforms and
+  the proof; v3.1 changes one message.</dd>
+  <dt>Simple one-shot AI (baseline)</dt><dd>The same model asked once, with no tools, retries or memory of progress.</dd>
+  <dt>Cloud / laptop model</dt><dd>An online AI service, or a free model running on the user's own computer with the internet off.</dd>
+</dl>
+</section>
+
+<section>
+<h2>See more</h2>
+<div class="cards"><a class="card" href="DASHBOARD.html"><b>Main test set, case by case</b><span>Every case and every system; click a cell to see each try.</span></a><a class="card" href="DASHBOARD_hard.html"><b>Hard hidden bugs</b><span>The 8 bugs the circuit&#x27;s own test cannot see.</span></a><a class="card" href="DASHBOARD_cvdp.html"><b>NVIDIA problems</b><span>NVIDIA&#x27;s own debugging problems, graded by NVIDIA&#x27;s own tests.</span></a><a class="card" href="DASHBOARD_models.html"><b>Seven AI models compared</b><span>The same agent with cloud and laptop models.</span></a><a class="card" href="DASHBOARD_first_version.html"><b>First version (Nov. 8)</b><span>The first agent, with a small free model on a laptop.</span></a><a class="card" href="RTL_Debug_Agent_IEEE_Report.pdf"><b>The report (PDF)</b><span>IEEE format, 4 pages plus references.</span></a><a class="card" href="RTL_Debug_Agent_Final_Presentation.pptx"><b>The slides</b><span>The presentation deck.</span></a><a class="card" href="https://youtu.be/n9J0HkM833M"><b>The video</b><span>The 3-minute presentation on YouTube.</span></a><a class="card" href="../START_HERE.md"><b>How to run it yourself</b><span>Five minutes, no AI account needed.</span></a><a class="card" href="../eval/results/"><b>Raw data and example traces</b><span>Every try, and every AI message and tool call.</span></a></div>
+</section>
+<footer>Generated by <code>eval/make_results_explained.py</code> from <code>eval/results/</code>. Model behind the agent in Results 1-3:
+OpenAI GPT-6 Luna, temperature 0.7.</footer>
+</main>
+<div id="tip" hidden></div>
+<script>
+// Tooltip for every bar: the value leads, the label follows. Text is set with textContent only.
+const tip = document.getElementById("tip");
+document.querySelectorAll("[data-tv]").forEach((el) => {
+  el.tabIndex = 0;
+  el.setAttribute("aria-label", el.dataset.tv + ", " + el.dataset.tl);
+  const show = () => {
+    tip.replaceChildren();
+    const b = document.createElement("b"); b.textContent = el.dataset.tv;
+    const s = document.createElement("span"); s.textContent = el.dataset.tl;
+    tip.append(b, s); tip.hidden = false;
+    const r = el.getBoundingClientRect(), w = tip.offsetWidth;
+    tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px";
+    tip.style.top = Math.max(8, r.top - tip.offsetHeight - 8) + "px";
+  };
+  el.addEventListener("pointerenter", show); el.addEventListener("focus", show);
+  el.addEventListener("pointerleave", () => (tip.hidden = true)); el.addEventListener("blur", () => (tip.hidden = true));
+});
+</script>
+</body>
+</html>

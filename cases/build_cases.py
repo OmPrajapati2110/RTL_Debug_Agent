@@ -861,6 +861,8 @@ endmodule
 from props_existing import PROPS  # noqa: E402
 import cases_extra  # noqa: E402
 cases_extra.register(case, FINISH)  # adds c19.. (dev) and h06.. (held out)
+import cases_dv  # noqa: E402
+cases_dv.register(case, FINISH)  # adds d01..d08 (split "hard": escaped bugs the visible tb misses)
 
 # =================================================================== generators
 def hidden_tb(c: dict) -> str:
@@ -869,7 +871,9 @@ def hidden_tb(c: dict) -> str:
     decl += "".join(f"    wire [{w - 1}:0] {n}_dut, {n}_ref;\n" for n, w in outs)
     conn = lambda suf: ", ".join(([".clk(clk)", ".rst(rst)"] if clocked else []) + [f".{n}({n})" for n, _ in ins]
                                  + [f".{n}({n}{suf})" for n, _ in outs])
-    cmp = " || ".join(f"({n}_dut !== {n}_ref)" for n, _ in outs)
+    mask = c.get("hidden_mask", {})  # compare an output only while its condition holds (e.g. data while valid)
+    cmp = " || ".join(f"(({mask[n]}) && ({n}_dut !== {n}_ref))" if n in mask else f"({n}_dut !== {n}_ref)"
+                      for n, _ in outs)
     show = " ".join(f"{n}=%h/%h" for n, _ in outs)
     show_args = ", ".join(f"{n}_dut, {n}_ref" for n, _ in outs)
     rand = "".join(f"            {n} = $random;\n" for n, _ in ins)
@@ -957,6 +961,7 @@ def build():
             "forbidden_in_rtl": c.get("forbidden_in_rtl", []),
             "must_not_change": c.get("must_not_change", []),
             "has_hidden": bool(c.get("golden")),
+            **({"tb_misses_bug": True} if c.get("tb_misses_bug") else {}),
             "pass_rule": PASS_RULES[expect],
         }
         (d / "task.json").write_text(json.dumps(task, indent=2) + "\n")

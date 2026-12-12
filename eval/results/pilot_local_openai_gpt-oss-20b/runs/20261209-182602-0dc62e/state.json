@@ -1,0 +1,151 @@
+{
+ "run_id": "20261209-182602-0dc62e",
+ "request": "Full-chip simulation reports corrupted beats coming out of our AXI-stream skid buffer when the downstream applies backpressure. The block's unit testbench passes. Please find and fix the bug.",
+ "workspace": "/private/var/folders/6j/j9kncqz1507dd8p0hgblnds00000gn/T/tmpxjba17ba/workspace",
+ "variant": "v3",
+ "messages": [
+  {
+   "role": "user",
+   "content": "Request: Full-chip simulation reports corrupted beats coming out of our AXI-stream skid buffer when the downstream applies backpressure. The block's unit testbench passes. Please find and fix the bug."
+  },
+  {
+   "role": "assistant",
+   "content": "",
+   "tool_calls": [
+    {
+     "id": "464055498",
+     "name": "list_files",
+     "arguments": {
+      "": ""
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "464055498",
+   "name": "list_files",
+   "content": "ERROR invalid arguments: unexpected argument ''"
+  },
+  {
+   "role": "assistant",
+   "content": "",
+   "tool_calls": [
+    {
+     "id": "173345515",
+     "name": "list_files",
+     "arguments": {
+      "": "{}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "173345515",
+   "name": "list_files",
+   "content": "ERROR invalid arguments: unexpected argument ''"
+  },
+  {
+   "role": "assistant",
+   "content": "",
+   "tool_calls": [
+    {
+     "id": "488623377",
+     "name": "list_files",
+     "arguments": {
+      "": {}
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "488623377",
+   "name": "list_files",
+   "content": "ERROR invalid arguments: unexpected argument ''"
+  },
+  {
+   "role": "assistant",
+   "content": "",
+   "tool_calls": [
+    {
+     "id": "148846749",
+     "name": "list_files",
+     "arguments": {
+      "": "{}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "148846749",
+   "name": "list_files",
+   "content": "ERROR invalid arguments: unexpected argument ''"
+  },
+  {
+   "role": "assistant",
+   "content": "",
+   "tool_calls": [
+    {
+     "id": "499279772",
+     "name": "list_files",
+     "arguments": {
+      "path": ""
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "499279772",
+   "name": "list_files",
+   "content": "ERROR invalid arguments: unexpected argument 'path'"
+  },
+  {
+   "role": "assistant",
+   "content": "<|channel|>We need to call list_files with empty object.",
+   "tool_calls": [
+    {
+     "id": "775184252",
+     "name": "list_files",
+     "arguments": {
+      "": ""
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "775184252",
+   "name": "list_files",
+   "content": "ERROR invalid arguments: unexpected argument ''"
+  }
+ ],
+ "step": 6,
+ "cost_usd": 0.0,
+ "input_tokens": 7395,
+ "output_tokens": 191,
+ "elapsed_s": 3.7176358699798584,
+ "status": "blocked",
+ "summary": "stopped: too many tool errors",
+ "approvals": {},
+ "completed_actions": {},
+ "pending_action": null,
+ "denials": 0,
+ "tool_errors": 6,
+ "no_tool_replies": 0,
+ "last_write_step": -1,
+ "last_sim_pass_step": -1,
+ "sim_runs_ok": 0,
+ "sim_errors": 0,
+ "sessions": 1,
+ "formal_runs": 0,
+ "last_formal_result": "",
+ "last_formal_pass_step": -1,
+ "regression_tests": 0,
+ "regression_valid": false,
+ "regression_repro": false,
+ "last_regression_pass_step": -1
+}

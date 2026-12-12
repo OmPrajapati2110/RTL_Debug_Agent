@@ -42,6 +42,8 @@ class RunState:
     last_formal_pass_step: int = -1
     regression_tests: int = 0
     regression_valid: bool = False
+    regression_repro: bool = False       # an agent-written test FAILED on the original design
+    last_regression_pass_step: int = -1  # step of the last valid regression test (fails before, passes now)
 
     @staticmethod
     def new(request: str, workspace: str, variant: str) -> "RunState":
@@ -62,19 +64,13 @@ class RunState:
 class Trace:
     """Append-only JSONL record of model calls, tool calls, approvals, and results."""
 
-    def __init__(self, path: Path, listener=None):
-        self.path, self.listener = path, listener
+    def __init__(self, path: Path):
+        self.path = path
 
     def log(self, event: str, **data):
         rec = {"t": round(time.time(), 3), "event": event, **data}
-        line = json.dumps(rec, default=str)
         with open(self.path, "a") as f:
-            f.write(line + "\n")
-        if self.listener:  # e.g. the desktop app's live view; it may never break or change the run
-            try:
-                self.listener(json.loads(line))  # a deep copy: display code cannot touch the agent's data
-            except Exception:
-                pass
+            f.write(json.dumps(rec, default=str) + "\n")
 
 
 # ================================================================= approval

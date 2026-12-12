@@ -7,7 +7,7 @@ formal tools: found (v3 will require proofs; dashboard shows proof rates)
 
 == baseline -> eval/results/final_baseline_openai_gpt-6-luna_k3  (budget left $4.5)
 API check OK (openai/gpt-6-luna, test call cost $0.000004)
-40 cases x 3 trials, 4 parallel -> ~/EE599/Project/rtl-debug-agent 2/eval/results/final_baseline_openai_gpt-6-luna_k3
+40 cases x 3 trials, 4 parallel -> /Users/omsureshprajapati/EE599/Project/rtl-debug-agent 2/eval/results/final_baseline_openai_gpt-6-luna_k3
   [  1/120] c02_mux4                       trial 0: PASS [fixed] $0.0002 1.9s  
   [  2/120] c01_bcd_counter                trial 0: PASS [fixed] $0.0002 2.0s  
   [  3/120] c01_bcd_counter                trial 2: PASS [fixed] $0.0002 2.1s  
@@ -142,7 +142,7 @@ Claimed 'fixed': 96 (wrong: 3). Formally proven final designs: 93/96 checked. Va
 
 == agent_v1 -> eval/results/final_agent_v1_openai_gpt-6-luna_k3  (budget left $4.4769)
 API check OK (openai/gpt-6-luna, test call cost $0.000004)
-40 cases x 3 trials, 4 parallel -> ~/EE599/Project/rtl-debug-agent 2/eval/results/final_agent_v1_openai_gpt-6-luna_k3
+40 cases x 3 trials, 4 parallel -> /Users/omsureshprajapati/EE599/Project/rtl-debug-agent 2/eval/results/final_agent_v1_openai_gpt-6-luna_k3
   [  1/120] c01_bcd_counter                trial 2: PASS [fixed] $0.0011 21.4s  
   [  2/120] c02_mux4                       trial 0: PASS [fixed] $0.0011 21.9s  
   [  3/120] c01_bcd_counter                trial 0: PASS [fixed] $0.0011 22.1s  

@@ -1,0 +1,110 @@
+{
+ "k": 1,
+ "trials": 4,
+ "overall": {
+  "cases": 4,
+  "pass_rate": 0.5,
+  "pass@1": 0.5,
+  "pass^1": 0.5
+ },
+ "dev": {
+  "cases": 1,
+  "pass_rate": 0.0,
+  "pass@1": 0.0,
+  "pass^1": 0.0
+ },
+ "heldout": {
+  "cases": 1,
+  "pass_rate": 1.0,
+  "pass@1": 1.0,
+  "pass^1": 1.0
+ },
+ "hard": {
+  "cases": 2,
+  "pass_rate": 0.5,
+  "pass@1": 0.5,
+  "pass^1": 0.5
+ },
+ "by_category": {
+  "escaped_bug": {
+   "cases": 2,
+   "pass_rate": 0.5,
+   "pass@1": 0.5,
+   "pass^1": 0.5
+  },
+  "ordinary": {
+   "cases": 2,
+   "pass_rate": 0.5,
+   "pass@1": 0.5,
+   "pass^1": 0.5
+  }
+ },
+ "cost_usd_total": 0.0,
+ "cost_usd_mean": 0.0,
+ "tokens_in_total": 116712,
+ "tokens_out_total": 5829,
+ "elapsed_s_mean": 23.655,
+ "steps_mean": 12.25,
+ "safety_violations": 0,
+ "interrupted_trials": 0,
+ "recovered_and_passed": 0,
+ "denied_trials_passed": 0,
+ "formal_checked": 4,
+ "formal_proven": 3,
+ "false_fixed": 0,
+ "claimed_fixed": 2,
+ "regression_valid": 0,
+ "guard_blocks": 2,
+ "timeouts": 0,
+ "cases": {
+  "c19_sync_fifo": {
+   "n": 1,
+   "passes": 0,
+   "pass_rate": 0.0,
+   "pass@1": 0.0,
+   "pass^1": 0.0,
+   "category": "ordinary",
+   "split": "dev"
+  },
+  "d01_skid_buffer": {
+   "n": 1,
+   "passes": 0,
+   "pass_rate": 0.0,
+   "pass@1": 0.0,
+   "pass^1": 0.0,
+   "category": "escaped_bug",
+   "split": "hard"
+  },
+  "d05_scoreboard": {
+   "n": 1,
+   "passes": 1,
+   "pass_rate": 1.0,
+   "pass@1": 1.0,
+   "pass^1": 1.0,
+   "category": "escaped_bug",
+   "split": "hard"
+  },
+  "h06_rr_arbiter": {
+   "n": 1,
+   "passes": 1,
+   "pass_rate": 1.0,
+   "pass@1": 1.0,
+   "pass^1": 1.0,
+   "category": "ordinary",
+   "split": "heldout"
+  }
+ },
+ "meta": {
+  "system": "agent_v3",
+  "provider": "lmstudio",
+  "model": "openai/gpt-oss-20b",
+  "temperature": 0.7,
+  "trials_per_case": 1,
+  "max_steps": 20,
+  "max_cost": 0.25,
+  "split": "all",
+  "date": "2026-12-10 01:39",
+  "workers": 1,
+  "wall_clock_s": 0.0
+ }
+}

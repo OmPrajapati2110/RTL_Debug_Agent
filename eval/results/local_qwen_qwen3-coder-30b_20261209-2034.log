@@ -1,0 +1,3 @@
+== local model qwen/qwen3-coder-30b (context 32768)
+[K[?25hError: Model loading was stopped due to insufficient system resources. Continuing to load the model would likely overload your system and cause it to freeze. If you think this is incorrect, you can adjust the model loading guardrails in settings.
+could not load qwen/qwen3-coder-30b

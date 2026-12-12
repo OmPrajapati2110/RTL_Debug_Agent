@@ -17,27 +17,15 @@ FORMAL_TIMEOUT_S = 120
 
 # ------------------------------------------------------------------ tool discovery
 def find_tool(name: str) -> str | None:
-    """Find a binary on PATH, or in a usual install folder (OSS CAD Suite on Mac/Linux/Windows, Icarus on Windows)."""
+    """Find a binary on PATH, or inside an OSS CAD Suite install (common Mac locations)."""
     hit = shutil.which(name)
     if hit:
         return hit
-    homes = [os.environ.get("OSS_CAD_SUITE", ""), str(Path.home() / "oss-cad-suite"), "/opt/oss-cad-suite",
-             "C:/oss-cad-suite", "C:/iverilog"]
+    homes = [os.environ.get("OSS_CAD_SUITE", ""), str(Path.home() / "oss-cad-suite"), "/opt/oss-cad-suite"]
     for h in homes:
-        for exe in (name, name + ".exe"):
-            if h and (Path(h) / "bin" / exe).exists():
-                return str(Path(h) / "bin" / exe)
+        if h and (Path(h) / "bin" / name).exists():
+            return str(Path(h) / "bin" / name)
     return None
-
-
-def ensure_tools_on_path() -> None:
-    """Put the folders of found tools on PATH, so every subprocess (and the MCP server) sees them."""
-    for name in ("iverilog", "vvp", "sby", "yosys", "z3"):
-        if shutil.which(name):
-            continue
-        hit = find_tool(name)
-        if hit:
-            os.environ["PATH"] = str(Path(hit).parent) + os.pathsep + os.environ.get("PATH", "")
 
 
 def formal_available() -> bool:
@@ -154,7 +142,7 @@ def top_module(path: Path) -> str:
 
 
 def waveform(rtl: list[str], tb: Path, cwd: Path, signals: list[str] | None, start: int, max_rows: int,
-             timeout: int = 10) -> dict:
+             timeout: int = 10, keep_vcd: Path | None = None) -> dict:
     top = top_module(tb)
     with tempfile.TemporaryDirectory() as td:
         vcd = Path(td) / "w.vcd"
@@ -171,6 +159,8 @@ def waveform(rtl: list[str], tb: Path, cwd: Path, signals: list[str] | None, sta
             return {"ok": False, "stage": "simulate", "output": "simulation timeout"}
         if not vcd.exists():
             return {"ok": False, "stage": "simulate", "output": "no waveform produced"}
+        if keep_vcd:  # the UI shows the same waveform the agent read
+            shutil.copy(vcd, keep_vcd)
         text = vcd.read_text(errors="replace")
         sigs, _ = parse_vcd(text)
         has_clk = any(n == "clk" and sc == top for sc, n, _ in sigs.values())
@@ -180,112 +170,9 @@ def waveform(rtl: list[str], tb: Path, cwd: Path, signals: list[str] | None, sta
         return {"ok": True, "testbench_top": top, **tab, "sim_log_head": "\n".join(log)}
 
 
-# ------------------------------------------------------------------ full waveform data (desktop app viewer)
-def _vcd_vars(text: str) -> list[tuple[str, str, str, str, int]]:
-    """[(ident, scope, name, kind, width)] from a VCD header."""
-    out, scope = [], []
-    for line in text.split("$enddefinitions")[0].splitlines():
-        line = line.strip()
-        if line.startswith("$scope"):
-            scope.append(line.split()[2])
-        elif line.startswith("$upscope"):
-            scope.pop()
-        elif line.startswith("$var"):
-            p = line.split()
-            out.append((p[3], ".".join(scope), p[4], p[1], int(p[2])))
-    return out
-
-
-def wave_from_vcd(text: str, top: str, max_cycles: int = 400) -> dict:
-    """Every signal of the testbench top and of its sub-modules, sampled once per clock cycle (the value just
-    before each rising edge, like the agent's read_waveform) or at each change when there is no clock.
-    Values are binary strings so the viewer can show them as hex, decimal or binary."""
-    vars_ = _vcd_vars(text)
-    _, changes = parse_vcd(text)
-    keep, seen = [], set()
-    for ident, sc, name, kind, w in vars_:
-        if kind in ("integer", "real", "event", "parameter") or name.startswith("$") or w > 64:
-            continue
-        if sc == top:
-            group = "tb"
-        elif sc.startswith(top + ".") and sc.count(".") == 1:
-            group = sc.split(".", 1)[1]
-        else:
-            continue
-        key = name if group == "tb" else f"{group}.{name}"
-        if key in seen:
-            continue
-        seen.add(key)
-        keep.append({"id": ident, "name": key, "short": name, "group": group, "width": w})
-    tb_names = {k["short"] for k in keep if k["group"] == "tb"}
-    keep = [k for k in keep if k["group"] == "tb" or k["short"] not in tb_names]  # ports repeat tb wires
-    clk = next((k for k in keep if k["group"] == "tb" and k["short"] == "clk"), None)
-    by_t: dict[int, list] = {}
-    for t, i, v in changes:
-        by_t.setdefault(t, []).append((i, v))
-    cur, rows, times, prev = {}, [], [], None
-    for tm in sorted(by_t):
-        if clk:
-            new = next((v for i, v in by_t[tm] if i == clk["id"]), prev)
-            if prev == "0" and new == "1":
-                rows.append([cur.get(k["id"], "x") for k in keep])
-                times.append(tm)
-            prev = new
-        for i, v in by_t[tm]:
-            cur[i] = v.lower()
-        if not clk:
-            rows.append([cur.get(k["id"], "x") for k in keep])
-            times.append(tm)
-        if len(rows) >= max_cycles:
-            break
-    sigs = []
-    for j, k in enumerate(keep):
-        if clk and k is clk:
-            continue
-        vals = []
-        for r in rows:
-            v = r[j]
-            vals.append(v if len(v) >= k["width"] or set(v) <= {"x", "z"} else v.rjust(k["width"], "0"))
-        sigs.append({"name": k["name"], "group": k["group"], "width": k["width"], "values": vals})
-    return {"unit": "cycle" if clk else "time", "count": len(rows), "times": times, "signals": sigs,
-            "truncated": len(rows) >= max_cycles}
-
-
-def wave_data(rtl: list[str], tb: Path, cwd: Path, timeout: int = 10, max_cycles: int = 400,
-              with_vcd: bool = False) -> dict:
-    top = top_module(tb)
-    with tempfile.TemporaryDirectory() as td:
-        vcd = Path(td) / "w.vcd"
-        dump = Path(td) / "waves.v"
-        dump.write_text(f'module __waves; initial begin $dumpfile("{vcd.as_posix()}"); $dumpvars(0, {top}); end endmodule\n')
-        out = Path(td) / "sim.vvp"
-        c = subprocess.run(["iverilog", "-g2012", "-o", str(out), "-s", top, "-s", "__waves", *rtl, str(tb), str(dump)],
-                           capture_output=True, text=True, cwd=cwd, timeout=timeout)
-        if c.returncode:
-            return {"ok": False, "stage": "compile", "output": (c.stdout + c.stderr)[:2000]}
-        try:
-            r = subprocess.run(["vvp", "-n", str(out)], capture_output=True, text=True, cwd=cwd, timeout=timeout)
-        except subprocess.TimeoutExpired:
-            return {"ok": False, "stage": "simulate", "output": "simulation timeout"}
-        if not vcd.exists():
-            return {"ok": False, "stage": "simulate", "output": "no waveform produced"}
-        text = vcd.read_text(errors="replace")
-        log = r.stdout
-        result = "PASSED" if "TEST PASSED" in log else "FAILED" if "TEST FAILED" in log else "UNKNOWN"
-        res = {"ok": True, "testbench_top": top, "result": result, "log": log[-3000:], **wave_from_vcd(text, top, max_cycles)}
-        src = tb.read_text(errors="replace")
-
-        def order(sig):  # testbench signals in the order the testbench declares them, then sub-module signals
-            m = re.search(r"\b" + re.escape(sig["name"].split(".")[-1]) + r"\b", src)
-            return (sig["group"] != "tb", m.start() if m and sig["group"] == "tb" else 0, sig["name"])
-        res["signals"].sort(key=order)
-        if with_vcd:
-            res["vcd"] = text
-        return res
-
-
 # ------------------------------------------------------------------ formal
-def formal(rtl: list[str], props: Path, depth: int | None = None, timeout: int = FORMAL_TIMEOUT_S) -> dict:
+def formal(rtl: list[str], props: Path, depth: int | None = None, timeout: int = FORMAL_TIMEOUT_S,
+           keep_vcd: Path | None = None) -> dict:
     """Prove the assertions in a props module (SymbiYosys + SMT solver). PROVEN / FAILED / UNKNOWN / UNAVAILABLE.
     Combinational properties need depth 2; sequential ones get 20 cycles of k-induction."""
     if depth is None:
@@ -305,7 +192,9 @@ def formal(rtl: list[str], props: Path, depth: int | None = None, timeout: int =
         reads = "\n".join(f"read -formal {'-sv ' if n.endswith('.sv') else ''}{n}" for n in names)
         (td / "p.sby").write_text(
             f"[options]\nmode prove\ndepth {depth}\n\n[engines]\nsmtbmc {solver}\n\n[script]\n{reads}\n"
-            f"prep -top {top}\n\n[files]\n" + "\n".join(names) + "\n")
+            # proc -norom: a case-statement lookup table must stay logic; as an inferred ROM its contents would be
+            # free state in the induction step and give false counterexamples
+            f"hierarchy -top {top}\nproc -norom\nprep -top {top}\n\n[files]\n" + "\n".join(names) + "\n")
         try:
             r = subprocess.run([find_tool("sby"), "-f", "p.sby"], capture_output=True, text=True, cwd=td,
                                timeout=timeout, env=_tool_env())
@@ -320,20 +209,19 @@ def formal(rtl: list[str], props: Path, depth: int | None = None, timeout: int =
             return {"ok": True, "result": "UNKNOWN", "output": "\n".join(err) or log[-1500:]}
         prop_lines = props.read_text(errors="replace").splitlines()
         failed, seen = [], set()
-        steps = re.findall(r"Checking assertions in step (\d+)", log)
-        default_step = int(steps[-1]) if steps else 0
-        # newer SymbiYosys prints "... in step N"; older versions leave it out
-        for m in re.finditer(r"failed assertion \S+ at \S+?:(\d+)\.\d+-(\d+)\.\d+(?: in step (\d+))?", log):
+        # older SBY prints "... at f.sv:11.9-11.27 in step 12"; newer prints "... step 12", or no step for induction
+        for m in re.finditer(r"failed assertion \S+ at \S+?:(\d+)\.\d+-(\d+)\.\d+(?: (?:in )?step (\d+))?", log):
             a, b = int(m.group(1)), int(m.group(2))
             if (a, b) in seen:
                 continue
             seen.add((a, b))
             src = " ".join(prop_lines[i - 1].strip() for i in range(a, b + 1) if 0 < i <= len(prop_lines))
             src = src[src.find("assert"):] if "assert" in src else src
-            failed.append({"line": b, "assertion": src[:200],
-                           "step": int(m.group(3)) if m.group(3) else default_step})
+            failed.append({"line": b, "assertion": src[:200], "step": int(m.group(3)) if m.group(3) else None})
         trace = td / "p" / "engine_0" / "trace.vcd"
         cex = {}
+        if trace.exists() and keep_vcd:
+            shutil.copy(trace, keep_vcd)
         if trace.exists():
             text = trace.read_text(errors="replace")
             cex = table_from_vcd(text, top, None, None, 0, 40, skip_names=("f_past_valid", "smt_clock", "smt_step", "clk"))

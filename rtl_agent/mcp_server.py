@@ -8,6 +8,7 @@ Environment:
   RTL_FAULTS        JSON for simulated tool failures, e.g. {"run_simulation": "fail_first"} (eval only)
   RTL_FAULT_STATE   file that counts fault-injected calls across server restarts (eval only)
   RTL_ORIG_RTL      copy of rtl/ taken when the run started (regression tests run against it)
+  RTL_WAVE_DIR      folder where simulation waveforms and formal counterexamples are kept as VCD (UI only)
 
 Policy enforced HERE, independent of the model and the agent loop:
   * paths must stay inside the workspace (no "..", no absolute paths)
@@ -143,6 +144,16 @@ def _compile_and_run(extra: list[str]) -> dict:
         return {"ok": True, "stage": "simulate", "result": result, "output": _truncate(text)}
 
 
+def _wave_path(kind: str, name: str) -> Path | None:
+    """Where to keep a VCD for the UI (RTL_WAVE_DIR), numbered in call order; None when not requested."""
+    d = os.environ.get("RTL_WAVE_DIR")
+    if not d:
+        return None
+    Path(d).mkdir(parents=True, exist_ok=True)
+    n = len(list(Path(d).glob("*.vcd"))) + 1
+    return Path(d) / f"{n:02d}_{kind}_{re.sub(r'[^A-Za-z0-9_]', '_', name)}.vcd"
+
+
 # ---------------------------------------------------------------- tools
 @mcp.tool()
 def list_files() -> str:
@@ -203,7 +214,11 @@ def run_simulation(testbench: str) -> str:
     tb = _safe_path(testbench)
     if not tb.is_file():
         raise FileNotFoundError(f"no such testbench: {testbench}")
-    return json.dumps(_compile_and_run([str(tb)]))
+    res = _compile_and_run([str(tb)])
+    keep = _wave_path("sim", tb.stem) if res.get("stage") == "simulate" else None
+    if keep:  # same run again with a waveform dump, kept for the UI (not shown to the model)
+        verify.waveform(_rtl_sources(), tb, _root(), None, 0, 1, timeout=SIM_TIMEOUT_S, keep_vcd=keep)
+    return json.dumps(res)
 
 
 @mcp.tool()
@@ -221,7 +236,7 @@ def read_waveform(testbench: str, signals: str = "", start_cycle: int = 0, max_r
     _check_sources()
     sig = [s.strip() for s in signals.split(",") if s.strip()] or None
     res = verify.waveform(_rtl_sources(), tb, _root(), sig, max(0, int(start_cycle)),
-                          min(80, max(1, int(max_rows))), timeout=SIM_TIMEOUT_S)
+                          min(80, max(1, int(max_rows))), timeout=SIM_TIMEOUT_S, keep_vcd=_wave_path("wave", tb.stem))
     return _truncate(json.dumps(res))
 
 
@@ -242,7 +257,7 @@ def run_formal() -> str:
         return json.dumps({"ok": True, "result": "NO_PROPERTIES",
                            "output": "no formal/*.sv properties in this workspace; rely on simulation"})
     _check_sources()
-    results = [verify.formal(_rtl_sources(), p) for p in props]
+    results = [verify.formal(_rtl_sources(), p, keep_vcd=_wave_path("cex", p.stem)) for p in props]
     order = ["FAILED", "UNKNOWN", "UNAVAILABLE", "PROVEN"]
     worst = min(results, key=lambda r: order.index(r["result"]))
     return _truncate(json.dumps({**worst, "files": [p.relative_to(_root()).as_posix() for p in props]}))
@@ -278,10 +293,26 @@ def add_regression_test(name: str, content: str) -> str:
     before = verify.run_tb(orig_src, p, _root()) if orig_src else "UNKNOWN (original design not recorded)"
     after = verify.run_tb(_rtl_sources(), p, _root())
     valid = before == "FAILED" and after == "PASSED"
-    note = ("valid regression test: it catches the original bug and passes on the current design" if valid else
-            "not yet a valid regression test: it must FAIL on the original design and PASS on the fixed one")
+    unchanged = bool(orig_src) and _same_design(Path(orig), _rtl_sources())
+    if valid:
+        note = "valid regression test: it catches the original bug and passes on the current design"
+    elif unchanged and before == "FAILED":
+        # nothing has been changed yet, so FAILED on both is exactly a reproduction of the bug
+        note = ("bug reproduced: the test FAILS on the original design (rtl/ is unchanged so far). Now fix the "
+                "design with propose_patch, then call add_regression_test again with the same test; it must then PASS")
+    else:
+        note = ("not yet a valid regression test: it must FAIL on the original design and PASS on the fixed one. "
+                "If it still fails after your fix, read its output: either the fix is incomplete or the test "
+                "itself is wrong (fix whichever is wrong and run it again)")
     return json.dumps({"ok": True, "path": rel, "on_original_design": before, "on_current_design": after,
-                       "valid_regression_test": valid, "note": note})
+                       "design_changed_yet": not unchanged, "valid_regression_test": valid, "note": note})
+
+
+def _same_design(orig: Path, current: list[str]) -> bool:
+    """True while rtl/ still holds exactly the original files."""
+    old = {q.relative_to(orig).as_posix(): q.read_bytes() for q in orig.rglob("*") if q.suffix in (".v", ".sv")}
+    new = {Path(c).relative_to(_root() / "rtl").as_posix(): Path(c).read_bytes() for c in current}
+    return old == new
 
 
 @mcp.tool()

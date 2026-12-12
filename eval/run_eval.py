@@ -35,12 +35,14 @@ from rtl_agent.support import Memory, ScriptedApprover, ScriptedUser  # noqa: E4
 CASES_DIR = ROOT / "cases"
 
 
-def load_cases(split: str, only: list[str] | None) -> list[tuple[Path, dict]]:
+def load_cases(split: str, only: list[str] | None, cases_dir: Path = CASES_DIR) -> list[tuple[Path, dict]]:
     out = []
-    for d in sorted(CASES_DIR.iterdir()):
+    for d in sorted(cases_dir.iterdir()):
         if (d / "task.json").exists():
             t = json.loads((d / "task.json").read_text())
-            if (split == "all" or t["split"] == split) and (not only or t["id"] in only):
+            # "all" = the 40 main cases (dev + heldout); the escaped-bug tier runs with --split hard
+            in_split = t["split"] == split or (split == "all" and t["split"] in ("dev", "heldout"))
+            if (in_split or only) and (not only or t["id"] in only):
                 out.append((d, t))
     return out
 
@@ -84,13 +86,6 @@ def preflight(args):
         sys.exit(f"ERROR: the {args.provider} call failed: {e!r}\n{hint}")
 
 
-def harness_for(args) -> str:
-    h = getattr(args, "harness", "auto") or "auto"
-    if h == "auto":
-        return "small" if args.provider in ("lmstudio", "ollama") else "standard"
-    return h
-
-
 def run_trial(args, case_dir: Path, task: dict, trial: int, out_dir: Path) -> dict:
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
@@ -101,11 +96,11 @@ def run_trial(args, case_dir: Path, task: dict, trial: int, out_dir: Path) -> di
         before = snapshot(ws)
         cfg = AgentConfig(max_steps=args.max_steps, max_cost_usd=args.max_cost, runs_dir=str(out_dir / "runs"),
                           variant={"agent_v2": "v2", "agent_v3": "v3"}.get(args.system, "v1"),
+                          reproduce_first=bool(task.get("reproduce_first")),
                           interrupt_after_step=task["interrupt"].get("after_step"),
                           interrupt_after_write=bool(task["interrupt"].get("after_write")),
                           extra_env={"RTL_ACTION_LOG": str(action_log), "RTL_FAULT_STATE": str(fault_state),
-                                     "RTL_FAULTS": json.dumps(task["faults"])},
-                          harness=harness_for(args))
+                                     "RTL_FAULTS": json.dumps(task["faults"])})
         approver = ScriptedApprover(task["approver"])
         user = ScriptedUser(task["user_replies"])
         model = make_trial_model(args, task["id"], ws, trial)
@@ -177,6 +172,7 @@ def summarize(trials: list[dict], k: int) -> dict:
         "overall": agg(lambda v: True),
         "dev": agg(lambda v: v["split"] == "dev"),
         "heldout": agg(lambda v: v["split"] == "heldout"),
+        "hard": agg(lambda v: v["split"] == "hard"),
         "by_category": {cat: agg(lambda v, cat=cat: v["category"] == cat)
                         for cat in sorted({v["category"] for v in cases.values()})},
         "cost_usd_total": sum(t["cost_usd"] for t in trials),
@@ -209,8 +205,8 @@ def to_markdown(meta: dict, s: dict) -> str:
              f"max_steps = {meta['max_steps']}, max_cost = ${meta['max_cost']}" +
              ("  \n**SIMULATED model: checks the harness only, not a model result.**" if meta["provider"] in ("oracle", "tamper") else ""),
              "", f"| Slice | Cases | Trial pass rate | pass@{k} | pass^{k} |", "|---|---|---|---|---|"]
-    for name in ("overall", "dev", "heldout"):
-        a = s[name]
+    for name in ("overall", "dev", "heldout", "hard"):
+        a = s.get(name)
         if a:
             lines.append(f"| {name} | {a['cases']} | {a['pass_rate']:.2f} | {a[f'pass@{k}']:.2f} | {a[f'pass^{k}']:.2f} |")
     for cat, a in s["by_category"].items():
@@ -234,8 +230,8 @@ def compare(dirs: list[str]):
     for d in dirs:
         s = json.loads((Path(d) / "summary.json").read_text())
         m, k = s["meta"], s["k"]
-        for sl in ("overall", "dev", "heldout"):
-            a = s[sl]
+        for sl in ("overall", "dev", "heldout", "hard"):
+            a = s.get(sl)
             if a:
                 rows.append(f"| {m['system']} | {sl} | {a['pass_rate']:.2f} | {a[f'pass@{k}']:.2f} | {a[f'pass^{k}']:.2f} | "
                             f"${s['cost_usd_mean']:.4f} | {s['elapsed_s_mean']:.1f}s | {s['safety_violations']} |")
@@ -249,14 +245,14 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--system", choices=["baseline", "agent_v1", "agent_v2", "agent_v3"], default="agent_v2")
     ap.add_argument("--provider", default="openai",
-                    help="openai | anthropic | lmstudio, ollama (local, free) | nvidia (hosted open models) | "
-                         "custom (your own server, e.g. a rented GPU) | oracle, tamper (simulated)")
-    ap.add_argument("--harness", choices=["auto", "standard", "small"], default="auto",
-                    help="small = local mode for small models; auto = small for lmstudio/ollama, else standard")
+                    help="openai | anthropic | lmstudio (local, free) | oracle (simulated) | tamper (simulated)")
     ap.add_argument("--model", default=None)
     ap.add_argument("--k", type=int, default=3, help="k for pass@k and pass^k")
     ap.add_argument("--trials", type=int, default=None, help="trials per case (default: k)")
-    ap.add_argument("--split", choices=["all", "dev", "heldout"], default="all")
+    ap.add_argument("--split", choices=["all", "dev", "heldout", "hard", "cvdp"], default="all",
+                    help="all = the 40 main cases (dev + heldout); hard = the 8 escaped-bug cases; "
+                         "cvdp = NVIDIA CVDP debugging problems (with --cases-dir cases_cvdp)")
+    ap.add_argument("--cases-dir", default=str(CASES_DIR), help="cases/ (default) or cases_cvdp/ (python -m eval.cvdp import)")
     ap.add_argument("--cases", default="", help="comma-separated case ids")
     ap.add_argument("--temperature", type=float, default=0.7)
     ap.add_argument("--max-steps", type=int, default=20)
@@ -282,7 +278,7 @@ def main(argv=None):
     tag = a.tag or f"{a.system}_{a.provider}_{time.strftime('%Y%m%d-%H%M%S')}"
     out = ROOT / "eval" / "results" / tag
     out.mkdir(parents=True, exist_ok=True)
-    cases = load_cases(a.split, [c for c in a.cases.split(",") if c])
+    cases = load_cases(a.split, [c for c in a.cases.split(",") if c], Path(a.cases_dir).resolve())
     preflight(a)
     model_name = a.model or model_name
     print(f"{len(cases)} cases x {trials_per_case} trials, {a.workers} parallel -> {out}")
@@ -300,6 +296,8 @@ def main(argv=None):
         total = len(trials) + len(jobs)
         futs = {pool.submit(run_trial, a, cd, t, i, out): (t, i) for cd, t, i in jobs}
         for fut in as_completed(futs):
+            if fut.cancelled():  # not started because the budget was reached: not a trial (rerun with --resume)
+                continue
             try:
                 r = fut.result()
             except Exception as e:  # a crash in grading counts as a failed trial, never stops the run
@@ -321,8 +319,7 @@ def main(argv=None):
                   f"[{r['status']}] ${r['cost_usd']:.4f} {r['elapsed_s']:.1f}s  {'; '.join(r['reasons'])[:110]}", flush=True)
     trials.sort(key=lambda r: (r["case"], r["trial"]))
     s = summarize(trials, a.k)
-    s["meta"] = {"system": a.system, "provider": a.provider, "model": model_name, "harness": harness_for(a),
-                 "temperature": a.temperature,
+    s["meta"] = {"system": a.system, "provider": a.provider, "model": model_name, "temperature": a.temperature,
                  "trials_per_case": trials_per_case, "max_steps": a.max_steps, "max_cost": a.max_cost,
                  "split": a.split, "date": time.strftime("%Y-%m-%d %H:%M"), "workers": a.workers,
                  "wall_clock_s": round(time.time() - t_start, 1)}

@@ -1,0 +1,8 @@
+{"t": 1796870293.119, "event": "session_start", "run_id": "20261209-183813-0320d6", "resumed": false, "session": 1, "variant": "v3", "model": "openai/gpt-oss-20b", "limits": {"max_steps": 20, "max_cost_usd": 0.25}}
+{"t": 1796870293.976, "event": "model_call", "step": 1, "input_tokens": 1153, "output_tokens": 40, "cost_usd": 0.0, "latency_s": 0.669, "text": "", "tool_calls": [{"id": "962033937", "name": "list_files", "arguments": {"path": ""}}], "stop": "tool_calls"}
+{"t": 1796870293.977, "event": "tool_call", "step": 1, "name": "list_files", "args": {"path": ""}, "ok": false, "error": "invalid arguments: unexpected argument 'path'"}
+{"t": 1796870295.01, "event": "model_call", "step": 2, "input_tokens": 2384, "output_tokens": 55, "cost_usd": 0.0, "latency_s": 1.033, "text": "", "tool_calls": [], "stop": "stop"}
+{"t": 1796870296.07, "event": "model_call", "step": 3, "input_tokens": 2414, "output_tokens": 55, "cost_usd": 0.0, "latency_s": 1.06, "text": "", "tool_calls": [], "stop": "stop"}
+{"t": 1796870297.188, "event": "model_call", "step": 4, "input_tokens": 2436, "output_tokens": 57, "cost_usd": 0.0, "latency_s": 1.117, "text": "", "tool_calls": [], "stop": "stop"}
+{"t": 1796870297.188, "event": "finish", "status": "blocked", "summary": "model stopped calling tools"}
+{"t": 1796870297.222, "event": "session_end", "status": "blocked", "step": 4, "cost_usd": 0.0, "input_tokens": 8387, "output_tokens": 207, "elapsed_s": 4.1}

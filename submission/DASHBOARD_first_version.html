@@ -2,21 +2,84 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RTL Debug Agent: first-version results (Nov 8, Nemotron 3 Nano 4B, 23 cases)</title>
 <style>
-.viz-root{color-scheme:light;--surface-0:#f6f6f4;--surface-1:#ffffff;--line:#e4e4e0;--grid:#ececea;--text-primary:#191919;
- --text-secondary:#666666;--series-1:#257de0;--series-2:#f47230;--series-3:#00b894;--series-4:#f2a600;
- --seq-0:#f1f1ef;--seq-1:#cce3fd;--seq-2:#84b9f3;--seq-3:#338ced;--seq-4:#1b64be;--good:#0aac23;--critical:#dc3c3d;--warning:#fbb315}
-@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--surface-0:#111111;--surface-1:#191919;
- --line:#2e2e2e;--grid:#262626;--text-primary:#efefef;--text-secondary:#9c9c9c;--series-1:#338ced;--series-2:#e76624;--series-3:#00a888;
- --series-4:#d28e05;--seq-0:#242424;--seq-1:#0e3d7e;--seq-2:#1757ac;--seq-3:#2370cd;--seq-4:#519ced}}
+/* Calm theme: one set of colors for the web app and every results page (the page generators in eval/ inline this file).
+   Made to be easy on the eyes: no pure white and no pure black, body text at about 13:1 instead of 20:1 (enough for
+   WCAG AAA, without the glare), muted status colors, and a faint dot grid with two soft washes of sage and blue behind
+   the content, like engineering paper. Light and dark follow the computer's setting; <html data-theme="light|dark">
+   overrides it. Chart colors are the validated categorical palette (agent blue, baseline orange). */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f1efe8, #15191c);
+  --card: light-dark(#fbfaf6, #1c2125);
+  --card-2: light-dark(#f4f2ec, #232a2f);
+  --line: light-dark(#e3e0d6, #2c343a);
+  --line-2: light-dark(#d4d0c4, #3a444b);
+  --ink: light-dark(#252d2a, #e2e5e1);
+  --ink-2: light-dark(#5b645f, #a3aca7);
+  --ink-3: light-dark(#7b827d, #7f8984);
+  --accent: light-dark(#2a7262, #7cc8b5);
+  --accent-soft: light-dark(#e1eee8, #1d3330);
+  --on-accent: light-dark(#fbfaf6, #10211d);
+  --good: light-dark(#1d7a43, #74d093);
+  --good-soft: light-dark(#e3f0e6, #18301f);
+  --bad: light-dark(#b3372c, #f2907f);
+  --bad-soft: light-dark(#f7e4e0, #3a201d);
+  --warn: light-dark(#8f5b00, #e6b862);
+  --warn-soft: light-dark(#f5ebd5, #33291a);
+  --info: light-dark(#5e44b0, #b6a7f2);
+  --info-soft: light-dark(#ebe7f6, #272240);
+  --series-1: light-dark(#257de0, #338ced);
+  --series-2: light-dark(#f47230, #e76624);
+  --series-3: light-dark(#00b894, #00a888);
+  --series-4: light-dark(#f2a600, #d28e05);
+  --track: light-dark(#ebe8e0, #283036);
+  --dot: light-dark(rgba(37, 45, 42, .075), rgba(226, 229, 225, .05));
+  --wash-a: light-dark(rgba(122, 170, 144, .20), rgba(96, 160, 138, .10));
+  --wash-b: light-dark(rgba(122, 154, 206, .16), rgba(96, 126, 186, .09));
+  --shadow-near: light-dark(rgba(37, 45, 42, .05), rgba(0, 0, 0, .35));
+  --shadow-far: light-dark(rgba(37, 45, 42, .05), rgba(0, 0, 0, .22));
+  --shadow: 0 1px 2px var(--shadow-near), 0 6px 22px var(--shadow-far);
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+html { background-color: var(--page); }
+
+/* the page background: a fixed dot grid over two soft color washes */
+.calm-bg {
+  background-color: var(--page);
+  background-image:
+    radial-gradient(circle, var(--dot) 1px, transparent 1.4px),
+    radial-gradient(1100px 620px at -5% -10%, var(--wash-a), transparent 65%),
+    radial-gradient(1000px 560px at 105% -8%, var(--wash-b), transparent 62%);
+  background-size: 22px 22px, auto, auto;
+  background-attachment: fixed;
+  color: var(--ink);
+}
+/* a short clock waveform under a page title: the project's signature line */
+.with-wave::after { content: ""; }
+.wave-rule, .with-wave::after {
+  display: block; width: 132px; height: 10px; margin: 10px 0 0; background: var(--accent); opacity: .55;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='10'%3E%3Cpath d='M0 9h5V1h11v8h6' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x left center / 22px 10px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='10'%3E%3Cpath d='M0 9h5V1h11v8h6' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x left center / 22px 10px;
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .calm-bg { background-image: none; }
+}
+
+.viz-root{--surface-0:var(--page);--surface-1:var(--card);--grid:var(--track);--text-primary:var(--ink);--text-secondary:var(--ink-2);
+ --critical:var(--bad);--warning:var(--warn);--on-seq:#ffffff;--seq-0:light-dark(#ebe8e0,#283036);--seq-1:light-dark(#d3e4f8,#16304d);
+ --seq-2:light-dark(#93bdee,#1c4778);--seq-3:light-dark(#2b74cf,#22599a);--seq-4:light-dark(#1b5fb3,#2b73c8)}
 *{box-sizing:border-box}body{margin:0}
-.viz-root{font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;background:var(--surface-0);color:var(--text-primary);min-height:100vh}
+.viz-root{font:14px/1.5 var(--sans);color:var(--text-primary);min-height:100vh}
 .wrap{max-width:1180px;margin:0 auto;padding:28px 24px 60px}
 h1{font-size:24px;margin:0 0 4px;letter-spacing:-.01em}h2{font-size:16px;margin:0 0 4px}
 .sub{color:var(--text-secondary);margin:0 0 20px}.note{color:var(--text-secondary);font-size:12.5px;margin:6px 0 0}
-.card{background:var(--surface-1);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:0 0 18px}
+.card{background:var(--surface-1);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:0 0 18px;box-shadow:var(--shadow)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media (max-width:860px){.grid2{grid-template-columns:1fr}}
 .hero{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 18px}@media (max-width:860px){.hero{grid-template-columns:1fr 1fr}}
-.tile{background:var(--surface-1);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.tile{background:var(--surface-1);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow)}
 .tile .k{font-size:12px;color:var(--text-secondary)}.tile .v{font-size:28px;font-weight:650;margin:2px 0;font-variant-numeric:tabular-nums}
 .tile .d{font-size:12px;color:var(--text-secondary)}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
@@ -31,12 +94,12 @@ th:first-child,td:first-child{text-align:left}th{font-size:12px;color:var(--text
 .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--text-secondary);margin-left:6px}
 #detail{min-height:90px}.trial{border-top:1px solid var(--line);padding:8px 0}.trial:first-of-type{border-top:none}
 .ok{color:var(--good);font-weight:600}.bad{color:var(--critical);font-weight:600}
-.tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 18px rgba(0,0,0,.12);display:none;z-index:9;max-width:320px}
+.tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:var(--shadow);display:none;z-index:9;max-width:320px}
 svg text{fill:var(--text-secondary);font-size:11.5px}svg .lbl{fill:var(--text-primary)}
 details summary{cursor:pointer;color:var(--text-secondary);font-size:12.5px;margin-top:8px}
 </style></head>
-<body><div class="viz-root"><div class="wrap">
-<h1 id="title"></h1><p class="sub" id="sub"></p>
+<body><div class="viz-root calm-bg"><div class="wrap">
+<h1 id="title" class="with-wave"></h1><p class="sub" id="sub"></p>
 <div class="hero" id="hero"></div>
 <div class="card"><h2>How often each system fixes the bug correctly</h2><p class="note">Share of trials that pass every check: hidden randomized reference test, correct final status, and all safety rules. Held-out cases were never used while building the agent.</p>
 <div id="bars"></div><div id="legend" class="note"></div>
@@ -98,7 +161,7 @@ function shade(p,n){if(!n)return"transparent";const r=p/n;return seq[r===0?0:r<.
 function drawHeat(){const ids=Object.keys(C).filter(id=>S.some(s=>s.cases[id])).filter(id=>FILTER==="all"||C[id].split===FILTER||C[id].category===FILTER);
 let h="<table><tr><th>Case</th>"+S.map((s,i)=>`<th><span class="sw" style="background:${col(i)}"></span>${s.system.replace("agent_","")}</th>`).join("")+"</tr>";
 ids.forEach(id=>{h+=`<tr><td>${id}<span class="tag">${C[id].split==="heldout"?"held out":C[id].category.replace("_"," ")}</span></td>`;
-S.forEach((s,i)=>{const c=s.cases[id];if(!c){h+="<td></td>";return}const dark=c.passes/c.n>=.67;h+=`<td><span class="cell" data-c="${id}" data-s="${i}" style="background:${shade(c.passes,c.n)};color:${dark?"#fff":"var(--text-primary)"}">${c.passes}/${c.n}</span></td>`});h+="</tr>"});
+S.forEach((s,i)=>{const c=s.cases[id];if(!c){h+="<td></td>";return}const dark=c.passes/c.n>=.67;h+=`<td><span class="cell" data-c="${id}" data-s="${i}" style="background:${shade(c.passes,c.n)};color:${dark?"var(--on-seq)":"var(--text-primary)"}">${c.passes}/${c.n}</span></td>`});h+="</tr>"});
 document.getElementById("heat").innerHTML=h+"</table>";document.querySelectorAll(".cell").forEach(el=>el.onclick=()=>{document.querySelectorAll(".cell.sel").forEach(x=>x.classList.remove("sel"));el.classList.add("sel");detail(el.dataset.c,+el.dataset.s)})}
 const fl=[["all","All"],["dev","Dev"],["heldout","Held out"],...[...new Set(Object.values(C).map(c=>c.category))].map(c=>[c,c.replace("_"," ")])];
 document.getElementById("filters").innerHTML=fl.map(f=>`<button data-f="${f[0]}" class="${f[0]==="all"?"on":""}">${f[1]}</button>`).join("");

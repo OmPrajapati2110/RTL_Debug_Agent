@@ -1,0 +1,4 @@
+== local model nvidia/nemotron-3-nano (context 32768)
+W 2 models match the provided model key on the same device. Loading the first one.
+[K[?25hError: Model loading was stopped due to insufficient system resources. Continuing to load the model would likely overload your system and cause it to freeze. If you think this is incorrect, you can adjust the model loading guardrails in settings.
+could not load nvidia/nemotron-3-nano

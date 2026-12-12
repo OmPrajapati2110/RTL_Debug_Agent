@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RTL Debug Agent</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='7' y='7' width='18' height='18' rx='3' fill='%232a7262'/%3E%3Cpath d='M3 12h4M3 20h4M25 12h4M25 20h4M12 3v4M20 3v4M12 25v4M20 25v4' stroke='%232a7262' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/theme.css">
+<link rel="stylesheet" href="/static/styles.css">
+<script>try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
+</head>
+<body class="calm-bg">
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" class="logo" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="3"/><path d="M3 12h4M3 20h4M25 12h4M25 20h4M12 3v4M20 3v4M12 25v4M20 25v4"/><path class="pulse" d="M10 16h3l2-4 2 8 2-4h3"/></svg>
+    <div><div class="name">RTL Debug Agent</div><div class="sub">simulation · formal proof · human approval</div></div>
+  </div>
+  <div class="controls">
+    <div class="seg" id="mode" role="radiogroup" aria-label="Model">
+      <button data-mode="local" role="radio">Local</button>
+      <button data-mode="cloud" role="radio">Cloud</button>
+      <button data-mode="replay" role="radio">Replay</button>
+    </div>
+    <select id="model" aria-label="Model"></select>
+    <select id="variant" aria-label="Agent version">
+      <option value="v3">Agent v3 · formal + waves</option>
+      <option value="v2">Agent v2 · verify guard</option>
+      <option value="v1">Agent v1</option>
+    </select>
+  </div>
+  <div class="status">
+    <span id="privacy" class="badge"></span>
+    <span id="state" class="pill idle">idle</span>
+    <span id="clock" class="clock"></span>
+    <button id="theme" class="theme" type="button" aria-label="Switch between light and dark" title="Light or dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="side">
+    <div class="side-scroll">
+      <input id="search" class="search" placeholder="Search cases" aria-label="Search cases">
+      <div id="caselist" class="caselist"></div>
+    </div>
+    <div class="compose">
+      <div class="folder">
+        <label for="folder">or your own project folder <span class="muted">(rtl/, tb/, formal/)</span></label>
+        <input id="folder" placeholder="~/projects/my_block" spellcheck="false">
+      </div>
+      <label for="request">Bug report</label>
+      <textarea id="request" rows="5" placeholder="Describe what is wrong, e.g. 'The FIFO drops a word under backpressure.'"></textarea>
+      <button id="run" class="primary">Run agent</button>
+      <div id="runerr" class="err"></div>
+    </div>
+  </aside>
+
+  <section class="timeline">
+    <div class="pane-head"><span>Agent</span><span id="stepcount" class="muted"></span></div>
+    <div id="feed" class="feed">
+      <div class="empty">
+        <h2>Pick a bug, press Run.</h2>
+        <p>The agent explores the design, runs the simulator and the formal prover, proposes a patch you approve, and only says <b>fixed</b> when the tests pass and the proof holds.</p>
+        <p class="muted">Try <b>d01_skid_buffer</b>: its unit test passes, but the design is still wrong.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="inspector">
+    <nav class="tabs" role="tablist">
+      <button data-tab="waves" class="on">Waveforms</button>
+      <button data-tab="code">Code</button>
+      <button data-tab="checks">Checks</button>
+      <button data-tab="results">Results</button>
+    </nav>
+    <div class="tab on" id="tab-waves">
+      <div class="wave-bar">
+        <select id="wavesel" aria-label="Waveform"></select>
+        <div class="zoom"><button id="zout" title="Zoom out">−</button><button id="zfit" title="Fit">fit</button><button id="zin" title="Zoom in">+</button></div>
+        <button id="surfer" class="ghost">Open in Surfer</button>
+      </div>
+      <div id="wavecap" class="wavecap"></div>
+      <div id="wave" class="wave"><div class="empty small">Waveforms appear here while the agent runs: the testbench it simulated, every formal counterexample, and the independent reference check.</div></div>
+    </div>
+    <div class="tab" id="tab-code">
+      <div id="filelist" class="filelist"></div>
+      <div class="codebar"><span id="codepath" class="mono"></span><label class="toggle"><input type="checkbox" id="showdiff"> diff vs original</label></div>
+      <pre id="code" class="code"></pre>
+    </div>
+    <div class="tab" id="tab-checks"><div id="checks" class="checks"><div class="empty small">Independent checks run when the agent finishes: a hidden randomized reference test the agent never saw, and a fresh formal proof.</div></div></div>
+    <div class="tab" id="tab-results"><div id="results" class="results"></div></div>
+  </section>
+</main>
+
+<div id="modal" class="modal" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="mtitle">
+    <div class="dhead"><span class="dot amber"></span><h3 id="mtitle"></h3></div>
+    <div id="mbody" class="dbody"></div>
+    <div id="mfoot" class="dfoot"></div>
+  </div>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

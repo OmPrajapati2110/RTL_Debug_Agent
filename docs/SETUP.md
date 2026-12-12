@@ -1,5 +1,22 @@
 # Setup and evaluation instructions
 
+## Quickest: the web app
+
+```bash
+bash scripts/setup_app.sh      # Python 3.11+ and Icarus Verilog needed; FORMAL=1 also installs the formal tools
+bash scripts/start_app.sh      # http://127.0.0.1:8765
+```
+
+The setup script ends with a list of what this machine has. In the app, pick a model mode:
+
+- **Replay** always works: a recorded agent run, replayed through the real simulator and prover.
+- **Local** needs LM Studio with a model loaded and its server started (`lms server start`). The design never leaves the machine.
+- **Cloud** needs `OPENAI_API_KEY` in `.env`.
+
+Waveforms open in the page; "Open in Surfer" needs `brew install surfer`.
+
+The rest of this page covers the command line and the evaluation.
+
 These steps take a fresh copy of the repository to a full evaluation. They were written for macOS. Linux and WSL work the same way, using `apt` instead of Homebrew.
 
 ## 1. Install the tools
@@ -30,7 +47,7 @@ Then open `.env` and replace `sk-your-key-here` with your OpenAI API key. `.env`
 python -m pytest -q
 ```
 
-All 54 tests should pass. They use fixed model replies, so they need no key and cost nothing.
+All 49 tests should pass. They use fixed model replies, so they need no key and cost nothing.
 
 ## 4. Use the application
 

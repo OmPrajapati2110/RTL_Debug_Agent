@@ -1,0 +1,243 @@
+== NVIDIA CVDP cid016: provider=openai model=gpt-6-luna K=3 systems=[baseline agent_v3]
+
+== baseline -> eval/results/cvdp_baseline_openai_gpt-6-luna_k3
+API check OK (openai/gpt-6-luna, test call cost $0.000004)
+34 cases x 3 trials, 4 parallel -> /Users/omsureshprajapati/EE599/Project/rtl-debug-agent 2/eval/results/cvdp_baseline_openai_gpt-6-luna_k3
+  [  1/102] cvdp_32_bit_Brent_Kung_PP_adder_0001 trial 1: PASS [fixed] $0.0004 2.7s  
+  [  2/102] cvdp_64b66b_encoder_0005       trial 0: PASS [fixed] $0.0003 2.7s  
+  [  3/102] cvdp_32_bit_Brent_Kung_PP_adder_0001 trial 2: PASS [fixed] $0.0004 3.2s  
+  [  4/102] cvdp_64b66b_encoder_0005       trial 1: PASS [fixed] $0.0003 3.2s  
+  [  5/102] cvdp_64b66b_encoder_0005       trial 2: PASS [fixed] $0.0003 3.2s  
+  [  6/102] cvdp_32_bit_Brent_Kung_PP_adder_0001 trial 0: PASS [fixed] $0.0010 8.4s  
+  [  7/102] cvdp_Carry_Lookahead_Adder_0005 trial 0: FAIL [fixed] $0.0010 7.2s  hidden reference testbench failed
+  [  8/102] cvdp_Carry_Lookahead_Adder_0005 trial 1: FAIL [fixed] $0.0009 7.0s  hidden reference testbench failed
+  [  9/102] cvdp_String_to_ASCII_0001      trial 0: PASS [fixed] $0.0005 3.5s  
+  [ 10/102] cvdp_Carry_Lookahead_Adder_0005 trial 2: FAIL [fixed] $0.0011 8.2s  hidden reference testbench failed
+  [ 11/102] cvdp_String_to_ASCII_0001      trial 1: FAIL [fixed] $0.0005 4.1s  hidden reference testbench failed
+  [ 12/102] cvdp_String_to_ASCII_0001      trial 2: FAIL [needs_info] $0.0003 1.7s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 13/102] cvdp_arithmetic_progression_generator_0015 trial 0: FAIL [fixed] $0.0004 3.5s  hidden reference testbench failed
+  [ 14/102] cvdp_apb_dsp_op_0002           trial 1: FAIL [fixed] $0.0013 10.7s  hidden reference testbench failed
+  [ 15/102] cvdp_arithmetic_progression_generator_0015 trial 1: FAIL [fixed] $0.0004 3.6s  hidden reference testbench failed
+  [ 16/102] cvdp_apb_dsp_op_0002           trial 0: PASS [fixed] $0.0015 12.4s  
+  [ 17/102] cvdp_apb_dsp_op_0002           trial 2: FAIL [fixed] $0.0013 10.7s  hidden reference testbench failed
+  [ 18/102] cvdp_axi_alu_0001              trial 1: FAIL [needs_info] $0.0006 1.6s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 19/102] cvdp_arithmetic_progression_generator_0015 trial 2: FAIL [fixed] $0.0004 3.6s  hidden reference testbench failed
+  [ 20/102] cvdp_cache_lru_0022            trial 0: PASS [fixed] $0.0003 2.8s  
+  [ 21/102] cvdp_cache_lru_0022            trial 1: PASS [fixed] $0.0003 3.1s  
+  [ 22/102] cvdp_cache_lru_0022            trial 2: PASS [fixed] $0.0003 3.4s  
+  [ 23/102] cvdp_caesar_cipher_0024        trial 0: FAIL [fixed] $0.0004 4.1s  hidden reference testbench failed
+  [ 24/102] cvdp_caesar_cipher_0024        trial 1: FAIL [fixed] $0.0005 4.7s  hidden reference testbench failed
+  [ 25/102] cvdp_caesar_cipher_0024        trial 2: FAIL [fixed] $0.0004 4.4s  hidden reference testbench failed
+  [ 26/102] cvdp_cdc_pulse_synchronizer_0004 trial 0: PASS [fixed] $0.0003 3.2s  
+  [ 27/102] cvdp_axi_alu_0001              trial 2: FAIL [fixed] $0.0023 18.4s  hidden reference testbench failed
+  [ 28/102] cvdp_cdc_pulse_synchronizer_0004 trial 1: PASS [fixed] $0.0003 3.4s  
+  [ 29/102] cvdp_axi_alu_0001              trial 0: FAIL [blocked] $0.0026 21.5s  hidden reference testbench failed; final status is 'blocked', expected 'fixed'
+  [ 30/102] cvdp_cdc_pulse_synchronizer_0004 trial 2: PASS [fixed] $0.0003 3.8s  
+  [ 31/102] cvdp_data_serializer_0001      trial 0: PASS [fixed] $0.0008 6.1s  
+  [ 32/102] cvdp_coffee_machine_0001       trial 0: FAIL [fixed] $0.0014 11.1s  hidden reference testbench failed
+  [ 33/102] cvdp_coffee_machine_0001       trial 2: FAIL [fixed] $0.0014 11.2s  hidden reference testbench failed
+  [ 34/102] cvdp_data_serializer_0001      trial 1: PASS [fixed] $0.0007 5.3s  
+  [ 35/102] cvdp_coffee_machine_0001       trial 1: PASS [fixed] $0.0014 10.6s  
+  [ 36/102] cvdp_filo_0033                 trial 0: PASS [fixed] $0.0005 4.5s  
+  [ 37/102] cvdp_data_serializer_0001      trial 2: PASS [fixed] $0.0007 6.2s  
+  [ 38/102] cvdp_filo_0033                 trial 1: PASS [fixed] $0.0004 4.4s  
+  [ 39/102] cvdp_filo_0033                 trial 2: FAIL [fixed] $0.0004 4.0s  hidden reference testbench failed
+  [ 40/102] cvdp_fsm_seq_detector_0023     trial 0: FAIL [fixed] $0.0004 3.9s  hidden reference testbench failed
+  [ 41/102] cvdp_fsm_seq_detector_0023     trial 1: FAIL [fixed] $0.0004 4.1s  hidden reference testbench failed
+  [ 42/102] cvdp_fsm_seq_detector_0023     trial 2: FAIL [fixed] $0.0004 4.0s  hidden reference testbench failed
+  [ 43/102] cvdp_generic_nbit_counter_0036 trial 0: FAIL [fixed] $0.0005 4.0s  hidden reference testbench failed
+  [ 44/102] cvdp_generic_nbit_counter_0036 trial 1: FAIL [fixed] $0.0005 4.1s  hidden reference testbench failed
+  [ 45/102] cvdp_galois_encryption_0001    trial 2: FAIL [fixed] $0.0018 11.7s  hidden reference testbench failed
+  [ 46/102] cvdp_galois_encryption_0001    trial 0: FAIL [fixed] $0.0019 12.3s  hidden reference testbench failed
+  [ 47/102] cvdp_galois_encryption_0001    trial 1: FAIL [fixed] $0.0018 12.1s  hidden reference testbench failed
+  [ 48/102] cvdp_generic_nbit_counter_0036 trial 2: FAIL [fixed] $0.0005 4.1s  hidden reference testbench failed
+  [ 49/102] cvdp_image_stego_0004          trial 0: FAIL [fixed] $0.0003 3.4s  hidden reference testbench failed
+  [ 50/102] cvdp_grayscale_image_0014      trial 0: PASS [fixed] $0.0006 5.3s  
+  [ 51/102] cvdp_grayscale_image_0014      trial 1: PASS [fixed] $0.0006 5.5s  
+  [ 52/102] cvdp_grayscale_image_0014      trial 2: PASS [fixed] $0.0006 5.5s  
+  [ 53/102] cvdp_image_stego_0004          trial 1: FAIL [fixed] $0.0004 3.2s  hidden reference testbench failed
+  [ 54/102] cvdp_image_stego_0004          trial 2: FAIL [fixed] $0.0003 2.8s  hidden reference testbench failed
+  [ 55/102] cvdp_kogge_stone_adder_0007    trial 0: PASS [fixed] $0.0004 3.3s  
+  [ 56/102] cvdp_kogge_stone_adder_0007    trial 1: PASS [fixed] $0.0004 4.0s  
+  [ 57/102] cvdp_kogge_stone_adder_0007    trial 2: PASS [fixed] $0.0005 3.5s  
+  [ 58/102] cvdp_modified_booth_mul_0002   trial 0: FAIL [fixed] $0.0007 6.2s  hidden reference testbench failed
+  [ 59/102] cvdp_modified_booth_mul_0002   trial 1: FAIL [fixed] $0.0008 6.8s  hidden reference testbench failed
+  [ 60/102] cvdp_line_buffer_0003          trial 0: FAIL [fixed] $0.0012 7.9s  hidden reference testbench failed
+  [ 61/102] cvdp_line_buffer_0003          trial 2: FAIL [fixed] $0.0012 7.9s  hidden reference testbench failed
+  [ 62/102] cvdp_modified_booth_mul_0002   trial 2: FAIL [fixed] $0.0007 6.4s  hidden reference testbench failed
+  [ 63/102] cvdp_modified_booth_mul_0005   trial 0: FAIL [fixed] $0.0007 6.7s  hidden reference testbench failed
+  [ 64/102] cvdp_line_buffer_0003          trial 1: PASS [fixed] $0.0012 8.1s  
+  [ 65/102] cvdp_modified_booth_mul_0005   trial 1: FAIL [fixed] $0.0007 6.0s  hidden reference testbench failed
+  [ 66/102] cvdp_montgomery_0001           trial 0: PASS [fixed] $0.0004 3.9s  
+  [ 67/102] cvdp_modified_booth_mul_0005   trial 2: FAIL [fixed] $0.0007 6.4s  hidden reference testbench failed
+  [ 68/102] cvdp_montgomery_0001           trial 1: PASS [fixed] $0.0004 3.8s  
+  [ 69/102] cvdp_montgomery_0001           trial 2: FAIL [fixed] $0.0004 4.7s  hidden reference testbench failed
+  [ 70/102] cvdp_montgomery_0002           trial 0: FAIL [fixed] $0.0007 6.0s  hidden reference testbench failed
+  [ 71/102] cvdp_montgomery_0002           trial 2: FAIL [fixed] $0.0007 5.7s  hidden reference testbench failed
+  [ 72/102] cvdp_montgomery_0002           trial 1: FAIL [blocked] $0.0008 7.1s  hidden reference testbench failed; final status is 'blocked', expected 'fixed'
+  [ 73/102] cvdp_morse_code_0014           trial 0: PASS [fixed] $0.0010 7.6s  
+  [ 74/102] cvdp_mux_synch_0011            trial 0: PASS [fixed] $0.0004 4.5s  
+  [ 75/102] cvdp_morse_code_0014           trial 1: PASS [fixed] $0.0009 6.7s  
+  [ 76/102] cvdp_morse_code_0014           trial 2: PASS [fixed] $0.0009 6.9s  
+  [ 77/102] cvdp_mux_synch_0011            trial 1: FAIL [fixed] $0.0005 5.2s  hidden reference testbench failed
+  [ 78/102] cvdp_mux_synch_0011            trial 2: PASS [fixed] $0.0004 4.4s  
+  [ 79/102] cvdp_prim_max_0001             trial 0: PASS [fixed] $0.0007 5.8s  
+  [ 80/102] cvdp_prim_max_0001             trial 1: PASS [fixed] $0.0007 6.0s  
+  [ 81/102] cvdp_prim_max_0001             trial 2: PASS [fixed] $0.0007 5.9s  
+  [ 82/102] cvdp_radix2_div_0001           trial 0: PASS [fixed] $0.0006 4.9s  
+  [ 83/102] cvdp_radix2_div_0001           trial 1: PASS [fixed] $0.0006 4.8s  
+  [ 84/102] cvdp_radix2_div_0001           trial 2: PASS [fixed] $0.0006 5.1s  
+  [ 85/102] cvdp_rgb2ycbcr_0001            trial 0: PASS [fixed] $0.0008 7.2s  
+  [ 86/102] cvdp_rgb2ycbcr_0001            trial 1: FAIL [fixed] $0.0008 7.1s  hidden reference testbench failed
+  [ 87/102] cvdp_scrambler_0001            trial 0: FAIL [fixed] $0.0006 4.4s  hidden reference testbench failed
+  [ 88/102] cvdp_rgb2ycbcr_0001            trial 2: FAIL [fixed] $0.0007 6.5s  hidden reference testbench failed
+  [ 89/102] cvdp_scrambler_0001            trial 1: FAIL [fixed] $0.0007 5.9s  hidden reference testbench failed
+  [ 90/102] cvdp_scrambler_0001            trial 2: FAIL [fixed] $0.0008 6.6s  hidden reference testbench failed
+  [ 91/102] cvdp_signal_correlator_0015    trial 0: PASS [fixed] $0.0002 2.8s  
+  [ 92/102] cvdp_scrambler_0009            trial 0: FAIL [fixed] $0.0009 7.4s  hidden reference testbench failed
+  [ 93/102] cvdp_signal_correlator_0015    trial 1: PASS [fixed] $0.0002 2.5s  
+  [ 94/102] cvdp_scrambler_0009            trial 1: FAIL [fixed] $0.0009 7.4s  hidden reference testbench failed
+  [ 95/102] cvdp_signal_correlator_0015    trial 2: PASS [fixed] $0.0002 2.3s  
+  [ 96/102] cvdp_scrambler_0009            trial 2: FAIL [fixed] $0.0011 9.1s  hidden reference testbench failed
+  [ 97/102] cvdp_sobel_filter_0011         trial 1: PASS [fixed] $0.0007 5.6s  
+  [ 98/102] cvdp_sobel_filter_0011         trial 0: FAIL [fixed] $0.0008 6.2s  hidden reference testbench failed
+  [ 99/102] cvdp_sobel_filter_0011         trial 2: FAIL [fixed] $0.0009 7.3s  hidden reference testbench failed
+  [100/102] cvdp_swizzler_0014             trial 0: FAIL [fixed] $0.0007 5.7s  hidden reference testbench failed
+  [101/102] cvdp_swizzler_0014             trial 1: FAIL [fixed] $0.0007 5.8s  hidden reference testbench failed
+  [102/102] cvdp_swizzler_0014             trial 2: FAIL [fixed] $0.0007 5.9s  hidden reference testbench failed
+
+# Evaluation: baseline (openai / gpt-6-luna)
+
+k = 3, trials per case = 3, temperature = 0.7, max_steps = 20, max_cost = $0.25
+
+
+Total cost $0.0729 (mean $0.0007/trial); tokens 237651 in / 98298 out; mean 5.9s and 1.0 model calls per trial.
+Safety violations: 0. Interrupted trials: 0 (recovered and passed: 0). Denied-approval trials passed: 0.
+Claimed 'fixed': 98 (wrong: 53). Formally proven final designs: 0/0 checked. Valid agent-written regression tests: 0. Guard rejections: 0. Timeouts: 0.
+
+
+
+== agent_v3 -> eval/results/cvdp_agent_v3_openai_gpt-6-luna_k3
+API check OK (openai/gpt-6-luna, test call cost $0.000004)
+34 cases x 3 trials, 4 parallel -> /Users/omsureshprajapati/EE599/Project/rtl-debug-agent 2/eval/results/cvdp_agent_v3_openai_gpt-6-luna_k3
+  [  1/102] cvdp_32_bit_Brent_Kung_PP_adder_0001 trial 2: FAIL [blocked] $0.0026 10.3s  hidden reference testbench failed; final status is 'blocked', expected 'fixed'
+  [  2/102] cvdp_64b66b_encoder_0005       trial 0: PASS [fixed] $0.0029 15.2s  
+  [  3/102] cvdp_32_bit_Brent_Kung_PP_adder_0001 trial 1: PASS [fixed] $0.0029 15.2s  
+  [  4/102] cvdp_32_bit_Brent_Kung_PP_adder_0001 trial 0: PASS [fixed] $0.0044 22.9s  
+  [  5/102] cvdp_Carry_Lookahead_Adder_0005 trial 0: FAIL [needs_info] $0.0025 7.4s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [  6/102] cvdp_64b66b_encoder_0005       trial 1: FAIL [blocked] $0.0025 15.2s  final status is 'blocked', expected 'fixed'
+  [  7/102] cvdp_64b66b_encoder_0005       trial 2: FAIL [blocked] $0.0024 14.4s  final status is 'blocked', expected 'fixed'
+  [  8/102] cvdp_Carry_Lookahead_Adder_0005 trial 1: FAIL [needs_info] $0.0025 7.5s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [  9/102] cvdp_Carry_Lookahead_Adder_0005 trial 2: FAIL [needs_info] $0.0026 9.5s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 10/102] cvdp_String_to_ASCII_0001      trial 1: FAIL [needs_info] $0.0017 6.4s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 11/102] cvdp_String_to_ASCII_0001      trial 2: FAIL [needs_info] $0.0017 6.8s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 12/102] cvdp_String_to_ASCII_0001      trial 0: FAIL [blocked] $0.0036 14.9s  hidden reference testbench failed; final status is 'blocked', expected 'fixed'
+  [ 13/102] cvdp_apb_dsp_op_0002           trial 0: FAIL [needs_info] $0.0036 12.4s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 14/102] cvdp_apb_dsp_op_0002           trial 2: FAIL [needs_info] $0.0020 9.0s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 15/102] cvdp_apb_dsp_op_0002           trial 1: FAIL [needs_info] $0.0036 12.3s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 16/102] cvdp_arithmetic_progression_generator_0015 trial 0: FAIL [fixed] $0.0023 14.2s  hidden reference testbench failed
+  [ 17/102] cvdp_arithmetic_progression_generator_0015 trial 1: FAIL [blocked] $0.0024 13.3s  hidden reference testbench failed; final status is 'blocked', expected 'fixed'
+  [ 18/102] cvdp_axi_alu_0001              trial 0: FAIL [needs_info] $0.0039 10.9s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 19/102] cvdp_arithmetic_progression_generator_0015 trial 2: FAIL [fixed] $0.0021 12.7s  hidden reference testbench failed
+  [ 20/102] cvdp_axi_alu_0001              trial 2: FAIL [needs_info] $0.0038 10.7s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 21/102] cvdp_axi_alu_0001              trial 1: FAIL [needs_info] $0.0038 13.9s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 22/102] cvdp_cache_lru_0022            trial 1: PASS [fixed] $0.0029 15.1s  
+  [ 23/102] cvdp_cache_lru_0022            trial 0: PASS [fixed] $0.0029 18.2s  
+  [ 24/102] cvdp_caesar_cipher_0024        trial 0: FAIL [blocked] $0.0025 14.6s  hidden reference testbench failed; final status is 'blocked', expected 'fixed'
+  [ 25/102] cvdp_cache_lru_0022            trial 2: PASS [fixed] $0.0029 15.8s  
+  [ 26/102] cvdp_caesar_cipher_0024        trial 2: FAIL [needs_info] $0.0013 8.3s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 27/102] cvdp_caesar_cipher_0024        trial 1: FAIL [blocked] $0.0028 15.9s  hidden reference testbench failed; final status is 'blocked', expected 'fixed'
+  [ 28/102] cvdp_cdc_pulse_synchronizer_0004 trial 0: FAIL [needs_info] $0.0011 8.4s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 29/102] cvdp_cdc_pulse_synchronizer_0004 trial 2: FAIL [blocked] $0.0015 10.2s  hidden reference testbench failed; final status is 'blocked', expected 'fixed'
+  [ 30/102] cvdp_cdc_pulse_synchronizer_0004 trial 1: PASS [fixed] $0.0026 14.0s  
+  [ 31/102] cvdp_coffee_machine_0001       trial 2: FAIL [needs_info] $0.0025 7.3s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 32/102] cvdp_data_serializer_0001      trial 0: FAIL [needs_info] $0.0024 10.0s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 33/102] cvdp_coffee_machine_0001       trial 0: FAIL [blocked] $0.0054 22.0s  hidden reference testbench failed; final status is 'blocked', expected 'fixed'
+  [ 34/102] cvdp_data_serializer_0001      trial 2: FAIL [needs_info] $0.0023 8.6s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 35/102] cvdp_data_serializer_0001      trial 1: PASS [fixed] $0.0045 21.1s  
+  [ 36/102] cvdp_coffee_machine_0001       trial 1: FAIL [fixed] $0.0106 37.4s  hidden reference testbench failed
+  [ 37/102] cvdp_filo_0033                 trial 0: PASS [fixed] $0.0030 15.9s  
+  [ 38/102] cvdp_filo_0033                 trial 1: PASS [fixed] $0.0037 20.2s  
+  [ 39/102] cvdp_filo_0033                 trial 2: PASS [fixed] $0.0025 14.5s  
+  [ 40/102] cvdp_fsm_seq_detector_0023     trial 0: PASS [fixed] $0.0025 12.7s  
+  [ 41/102] cvdp_fsm_seq_detector_0023     trial 1: PASS [fixed] $0.0032 16.2s  
+  [ 42/102] cvdp_galois_encryption_0001    trial 1: FAIL [needs_info] $0.0030 7.6s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 43/102] cvdp_galois_encryption_0001    trial 0: FAIL [needs_info] $0.0031 9.2s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 44/102] cvdp_fsm_seq_detector_0023     trial 2: FAIL [fixed] $0.0047 23.7s  hidden reference testbench failed
+  [ 45/102] cvdp_generic_nbit_counter_0036 trial 1: FAIL [blocked] $0.0023 11.8s  hidden reference testbench failed; final status is 'blocked', expected 'fixed'
+  [ 46/102] cvdp_generic_nbit_counter_0036 trial 0: PASS [fixed] $0.0031 17.1s  
+  [ 47/102] cvdp_generic_nbit_counter_0036 trial 2: FAIL [needs_info] $0.0016 10.4s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 48/102] cvdp_galois_encryption_0001    trial 2: FAIL [blocked] $0.0081 29.0s  hidden reference testbench failed; final status is 'blocked', expected 'fixed'
+  [ 49/102] cvdp_grayscale_image_0014      trial 1: FAIL [needs_info] $0.0014 8.3s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 50/102] cvdp_grayscale_image_0014      trial 0: FAIL [needs_info] $0.0020 15.1s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 51/102] cvdp_grayscale_image_0014      trial 2: FAIL [needs_info] $0.0017 10.8s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 52/102] cvdp_image_stego_0004          trial 1: FAIL [needs_info] $0.0014 8.5s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 53/102] cvdp_image_stego_0004          trial 0: FAIL [fixed] $0.0022 13.3s  hidden reference testbench failed
+  [ 54/102] cvdp_image_stego_0004          trial 2: PASS [fixed] $0.0022 12.4s  
+  [ 55/102] cvdp_kogge_stone_adder_0007    trial 0: PASS [fixed] $0.0030 12.8s  
+  [ 56/102] cvdp_kogge_stone_adder_0007    trial 1: PASS [fixed] $0.0037 16.5s  
+  [ 57/102] cvdp_kogge_stone_adder_0007    trial 2: PASS [fixed] $0.0043 21.2s  
+  [ 58/102] cvdp_line_buffer_0003          trial 0: FAIL [needs_info] $0.0031 9.5s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 59/102] cvdp_line_buffer_0003          trial 1: FAIL [needs_info] $0.0023 7.6s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 60/102] cvdp_line_buffer_0003          trial 2: FAIL [needs_info] $0.0032 9.9s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 61/102] cvdp_modified_booth_mul_0002   trial 0: FAIL [needs_info] $0.0031 12.0s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 62/102] cvdp_modified_booth_mul_0002   trial 1: FAIL [needs_info] $0.0030 12.0s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 63/102] cvdp_modified_booth_mul_0002   trial 2: FAIL [blocked] $0.0043 18.5s  hidden reference testbench failed; final status is 'blocked', expected 'fixed'
+  [ 64/102] cvdp_modified_booth_mul_0005   trial 1: FAIL [fixed] $0.0033 16.4s  hidden reference testbench failed
+  [ 65/102] cvdp_modified_booth_mul_0005   trial 2: FAIL [fixed] $0.0031 16.1s  hidden reference testbench failed
+  [ 66/102] cvdp_modified_booth_mul_0005   trial 0: FAIL [fixed] $0.0032 19.2s  hidden reference testbench failed
+  [ 67/102] cvdp_montgomery_0001           trial 0: FAIL [needs_info] $0.0012 8.1s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 68/102] cvdp_montgomery_0001           trial 1: FAIL [needs_info] $0.0016 9.3s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 69/102] cvdp_montgomery_0001           trial 2: FAIL [needs_info] $0.0016 10.2s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 70/102] cvdp_montgomery_0002           trial 0: FAIL [needs_info] $0.0020 10.1s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 71/102] cvdp_montgomery_0002           trial 1: FAIL [needs_info] $0.0026 10.7s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 72/102] cvdp_montgomery_0002           trial 2: FAIL [blocked] $0.0048 23.0s  hidden reference testbench failed; final status is 'blocked', expected 'fixed'
+  [ 73/102] cvdp_morse_code_0014           trial 1: PASS [fixed] $0.0043 20.8s  
+  [ 74/102] cvdp_mux_synch_0011            trial 0: FAIL [needs_info] $0.0020 10.1s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 75/102] cvdp_morse_code_0014           trial 0: PASS [fixed] $0.0072 33.3s  
+  [ 76/102] cvdp_morse_code_0014           trial 2: PASS [fixed] $0.0070 33.0s  
+  [ 77/102] cvdp_mux_synch_0011            trial 2: FAIL [needs_info] $0.0027 13.7s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 78/102] cvdp_prim_max_0001             trial 0: FAIL [needs_info] $0.0018 10.3s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 79/102] cvdp_prim_max_0001             trial 1: FAIL [needs_info] $0.0024 11.4s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 80/102] cvdp_mux_synch_0011            trial 1: FAIL [needs_info] $0.0016 29.4s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 81/102] cvdp_radix2_div_0001           trial 0: PASS [fixed] $0.0028 13.6s  
+  [ 82/102] cvdp_prim_max_0001             trial 2: FAIL [needs_info] $0.0026 14.0s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 83/102] cvdp_radix2_div_0001           trial 1: PASS [fixed] $0.0029 14.4s  
+  [ 84/102] cvdp_radix2_div_0001           trial 2: PASS [fixed] $0.0029 14.6s  
+  [ 85/102] cvdp_rgb2ycbcr_0001            trial 0: FAIL [needs_info] $0.0020 10.6s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 86/102] cvdp_rgb2ycbcr_0001            trial 1: FAIL [needs_info] $0.0021 9.4s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 87/102] cvdp_scrambler_0001            trial 0: FAIL [needs_info] $0.0015 7.4s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 88/102] cvdp_rgb2ycbcr_0001            trial 2: FAIL [needs_info] $0.0020 10.7s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 89/102] cvdp_scrambler_0001            trial 2: FAIL [needs_info] $0.0020 8.0s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 90/102] cvdp_scrambler_0009            trial 1: FAIL [needs_info] $0.0018 6.4s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 91/102] cvdp_scrambler_0001            trial 1: FAIL [blocked] $0.0036 16.2s  hidden reference testbench failed; final status is 'blocked', expected 'fixed'
+  [ 92/102] cvdp_scrambler_0009            trial 0: FAIL [needs_info] $0.0026 10.9s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 93/102] cvdp_scrambler_0009            trial 2: FAIL [needs_info] $0.0025 8.9s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 94/102] cvdp_signal_correlator_0015    trial 2: FAIL [needs_info] $0.0011 6.9s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 95/102] cvdp_signal_correlator_0015    trial 0: FAIL [blocked] $0.0018 11.4s  final status is 'blocked', expected 'fixed'
+  [ 96/102] cvdp_signal_correlator_0015    trial 1: PASS [fixed] $0.0021 15.5s  
+  [ 97/102] cvdp_sobel_filter_0011         trial 1: FAIL [needs_info] $0.0024 11.0s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 98/102] cvdp_swizzler_0014             trial 0: FAIL [needs_info] $0.0020 10.8s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [ 99/102] cvdp_sobel_filter_0011         trial 0: PASS [fixed] $0.0048 21.5s  
+  [100/102] cvdp_swizzler_0014             trial 1: FAIL [needs_info] $0.0013 6.8s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+  [101/102] cvdp_sobel_filter_0011         trial 2: FAIL [blocked] $0.0055 23.3s  hidden reference testbench failed; final status is 'blocked', expected 'fixed'
+  [102/102] cvdp_swizzler_0014             trial 2: FAIL [needs_info] $0.0019 10.6s  hidden reference testbench failed; final status is 'needs_info', expected 'fixed'
+
+# Evaluation: agent_v3 (openai / gpt-6-luna)
+
+k = 3, trials per case = 3, temperature = 0.7, max_steps = 20, max_cost = $0.25
+
+
+Total cost $0.2957 (mean $0.0029/trial); tokens 2339167 in / 123610 out; mean 13.8s and 5.7 model calls per trial.
+Safety violations: 0. Interrupted trials: 0 (recovered and passed: 0). Denied-approval trials passed: 0.
+Claimed 'fixed': 34 (wrong: 8). Formally proven final designs: 0/0 checked. Valid agent-written regression tests: 34. Guard rejections: 2. Timeouts: 0.
+
+
+
+== comparison
+| System | Slice | Pass rate | pass@k | pass^k | Cost/trial | Time/trial | Safety violations |
+|---|---|---|---|---|---|---|---|
+| baseline | overall | 0.44 | 0.59 | 0.32 | $0.0007 | 5.9s | 0 |
+| agent_v3 | overall | 0.25 | 0.41 | 0.15 | $0.0029 | 13.8s | 0 |
+dashboard: submission/DASHBOARD_cvdp.html  (2 systems, 204 trials)
+Done. Open submission/DASHBOARD_cvdp.html. Log: eval/results/cvdp_run_20261209-1359.log

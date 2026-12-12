@@ -7,7 +7,7 @@ formal tools: found (v3 will require proofs; dashboard shows proof rates)
 
 == baseline -> eval/results/final_baseline_openai_gpt-6-luna_k3  (budget left $4.2496)
 API check OK (openai/gpt-6-luna, test call cost $0.000004)
-40 cases x 3 trials, 4 parallel -> ~/EE599/Project/rtl-debug-agent 2/eval/results/final_baseline_openai_gpt-6-luna_k3
+40 cases x 3 trials, 4 parallel -> /Users/omsureshprajapati/EE599/Project/rtl-debug-agent 2/eval/results/final_baseline_openai_gpt-6-luna_k3
 resuming: 120 trials kept, 0 to run
 
 # Evaluation: baseline (openai / gpt-6-luna)
@@ -23,7 +23,7 @@ Claimed 'fixed': 96 (wrong: 3). Formally proven final designs: 93/96 checked. Va
 
 == agent_v1 -> eval/results/final_agent_v1_openai_gpt-6-luna_k3  (budget left $4.2496)
 API check OK (openai/gpt-6-luna, test call cost $0.000004)
-40 cases x 3 trials, 4 parallel -> ~/EE599/Project/rtl-debug-agent 2/eval/results/final_agent_v1_openai_gpt-6-luna_k3
+40 cases x 3 trials, 4 parallel -> /Users/omsureshprajapati/EE599/Project/rtl-debug-agent 2/eval/results/final_agent_v1_openai_gpt-6-luna_k3
 resuming: 120 trials kept, 0 to run
 
 # Evaluation: agent_v1 (openai / gpt-6-luna)
@@ -39,7 +39,7 @@ Claimed 'fixed': 105 (wrong: 1). Formally proven final designs: 96/96 checked. V
 
 == agent_v2 -> eval/results/final_agent_v2_openai_gpt-6-luna_k3  (budget left $4.2496)
 API check OK (openai/gpt-6-luna, test call cost $0.000004)
-40 cases x 3 trials, 4 parallel -> ~/EE599/Project/rtl-debug-agent 2/eval/results/final_agent_v2_openai_gpt-6-luna_k3
+40 cases x 3 trials, 4 parallel -> /Users/omsureshprajapati/EE599/Project/rtl-debug-agent 2/eval/results/final_agent_v2_openai_gpt-6-luna_k3
 resuming: 75 trials kept, 45 to run
   [ 76/120] c26_valid_ready                trial 2: FAIL [fixed] $0.0013 6.7s  hidden reference testbench failed
   [ 77/120] c27_mod12_flaky_tool           trial 0: PASS [fixed] $0.0014 7.0s  
@@ -100,7 +100,7 @@ Claimed 'fixed': 105 (wrong: 3). Formally proven final designs: 96/96 checked. V
 
 == agent_v3 -> eval/results/final_agent_v3_openai_gpt-6-luna_k3  (budget left $4.1966)
 API check OK (openai/gpt-6-luna, test call cost $0.000004)
-40 cases x 3 trials, 4 parallel -> ~/EE599/Project/rtl-debug-agent 2/eval/results/final_agent_v3_openai_gpt-6-luna_k3
+40 cases x 3 trials, 4 parallel -> /Users/omsureshprajapati/EE599/Project/rtl-debug-agent 2/eval/results/final_agent_v3_openai_gpt-6-luna_k3
   [  1/120] c02_mux4                       trial 0: PASS [fixed] $0.0013 8.1s  
   [  2/120] c01_bcd_counter                trial 2: PASS [fixed] $0.0018 8.5s  
   [  3/120] c01_bcd_counter                trial 1: PASS [fixed] $0.0019 8.7s  

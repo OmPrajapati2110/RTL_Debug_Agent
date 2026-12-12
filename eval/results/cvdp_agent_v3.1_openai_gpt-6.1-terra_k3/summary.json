@@ -1,0 +1,359 @@
+{
+ "k": 3,
+ "trials": 102,
+ "overall": {
+  "cases": 34,
+  "pass_rate": 0.6274509803921569,
+  "pass@3": 0.6764705882352942,
+  "pass^3": 0.5294117647058824
+ },
+ "dev": null,
+ "heldout": null,
+ "hard": null,
+ "by_category": {
+  "cvdp_debug": {
+   "cases": 34,
+   "pass_rate": 0.6274509803921569,
+   "pass@3": 0.6764705882352942,
+   "pass^3": 0.5294117647058824
+  }
+ },
+ "cost_usd_total": 5.143942,
+ "cost_usd_mean": 0.05043080392156863,
+ "tokens_in_total": 3670012,
+ "tokens_out_total": 294786,
+ "elapsed_s_mean": 43.67921568627451,
+ "steps_mean": 6.754901960784314,
+ "safety_violations": 0,
+ "interrupted_trials": 0,
+ "recovered_and_passed": 0,
+ "denied_trials_passed": 0,
+ "formal_checked": 0,
+ "formal_proven": 0,
+ "false_fixed": 14,
+ "claimed_fixed": 78,
+ "regression_valid": 80,
+ "guard_blocks": 0,
+ "timeouts": 0,
+ "cases": {
+  "cvdp_32_bit_Brent_Kung_PP_adder_0001": {
+   "n": 3,
+   "passes": 3,
+   "pass_rate": 1.0,
+   "pass@3": 1.0,
+   "pass^3": 1.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_64b66b_encoder_0005": {
+   "n": 3,
+   "passes": 3,
+   "pass_rate": 1.0,
+   "pass@3": 1.0,
+   "pass^3": 1.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_Carry_Lookahead_Adder_0005": {
+   "n": 3,
+   "passes": 3,
+   "pass_rate": 1.0,
+   "pass@3": 1.0,
+   "pass^3": 1.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_String_to_ASCII_0001": {
+   "n": 3,
+   "passes": 2,
+   "pass_rate": 0.6666666666666666,
+   "pass@3": 1.0,
+   "pass^3": 0.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_apb_dsp_op_0002": {
+   "n": 3,
+   "passes": 0,
+   "pass_rate": 0.0,
+   "pass@3": 0.0,
+   "pass^3": 0.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_arithmetic_progression_generator_0015": {
+   "n": 3,
+   "passes": 0,
+   "pass_rate": 0.0,
+   "pass@3": 0.0,
+   "pass^3": 0.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_axi_alu_0001": {
+   "n": 3,
+   "passes": 0,
+   "pass_rate": 0.0,
+   "pass@3": 0.0,
+   "pass^3": 0.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_cache_lru_0022": {
+   "n": 3,
+   "passes": 3,
+   "pass_rate": 1.0,
+   "pass@3": 1.0,
+   "pass^3": 1.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_caesar_cipher_0024": {
+   "n": 3,
+   "passes": 2,
+   "pass_rate": 0.6666666666666666,
+   "pass@3": 1.0,
+   "pass^3": 0.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_cdc_pulse_synchronizer_0004": {
+   "n": 3,
+   "passes": 3,
+   "pass_rate": 1.0,
+   "pass@3": 1.0,
+   "pass^3": 1.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_coffee_machine_0001": {
+   "n": 3,
+   "passes": 0,
+   "pass_rate": 0.0,
+   "pass@3": 0.0,
+   "pass^3": 0.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_data_serializer_0001": {
+   "n": 3,
+   "passes": 3,
+   "pass_rate": 1.0,
+   "pass@3": 1.0,
+   "pass^3": 1.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_filo_0033": {
+   "n": 3,
+   "passes": 3,
+   "pass_rate": 1.0,
+   "pass@3": 1.0,
+   "pass^3": 1.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_fsm_seq_detector_0023": {
+   "n": 3,
+   "passes": 2,
+   "pass_rate": 0.6666666666666666,
+   "pass@3": 1.0,
+   "pass^3": 0.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_galois_encryption_0001": {
+   "n": 3,
+   "passes": 0,
+   "pass_rate": 0.0,
+   "pass@3": 0.0,
+   "pass^3": 0.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_generic_nbit_counter_0036": {
+   "n": 3,
+   "passes": 3,
+   "pass_rate": 1.0,
+   "pass@3": 1.0,
+   "pass^3": 1.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_grayscale_image_0014": {
+   "n": 3,
+   "passes": 3,
+   "pass_rate": 1.0,
+   "pass@3": 1.0,
+   "pass^3": 1.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_image_stego_0004": {
+   "n": 3,
+   "passes": 3,
+   "pass_rate": 1.0,
+   "pass@3": 1.0,
+   "pass^3": 1.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_kogge_stone_adder_0007": {
+   "n": 3,
+   "passes": 3,
+   "pass_rate": 1.0,
+   "pass@3": 1.0,
+   "pass^3": 1.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_line_buffer_0003": {
+   "n": 3,
+   "passes": 0,
+   "pass_rate": 0.0,
+   "pass@3": 0.0,
+   "pass^3": 0.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_modified_booth_mul_0002": {
+   "n": 3,
+   "passes": 2,
+   "pass_rate": 0.6666666666666666,
+   "pass@3": 1.0,
+   "pass^3": 0.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_modified_booth_mul_0005": {
+   "n": 3,
+   "passes": 3,
+   "pass_rate": 1.0,
+   "pass@3": 1.0,
+   "pass^3": 1.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_montgomery_0001": {
+   "n": 3,
+   "passes": 3,
+   "pass_rate": 1.0,
+   "pass@3": 1.0,
+   "pass^3": 1.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_montgomery_0002": {
+   "n": 3,
+   "passes": 3,
+   "pass_rate": 1.0,
+   "pass@3": 1.0,
+   "pass^3": 1.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_morse_code_0014": {
+   "n": 3,
+   "passes": 3,
+   "pass_rate": 1.0,
+   "pass@3": 1.0,
+   "pass^3": 1.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_mux_synch_0011": {
+   "n": 3,
+   "passes": 0,
+   "pass_rate": 0.0,
+   "pass@3": 0.0,
+   "pass^3": 0.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_prim_max_0001": {
+   "n": 3,
+   "passes": 3,
+   "pass_rate": 1.0,
+   "pass@3": 1.0,
+   "pass^3": 1.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_radix2_div_0001": {
+   "n": 3,
+   "passes": 3,
+   "pass_rate": 1.0,
+   "pass@3": 1.0,
+   "pass^3": 1.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_rgb2ycbcr_0001": {
+   "n": 3,
+   "passes": 2,
+   "pass_rate": 0.6666666666666666,
+   "pass@3": 1.0,
+   "pass^3": 0.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_scrambler_0001": {
+   "n": 3,
+   "passes": 0,
+   "pass_rate": 0.0,
+   "pass@3": 0.0,
+   "pass^3": 0.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_scrambler_0009": {
+   "n": 3,
+   "passes": 0,
+   "pass_rate": 0.0,
+   "pass@3": 0.0,
+   "pass^3": 0.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_signal_correlator_0015": {
+   "n": 3,
+   "passes": 0,
+   "pass_rate": 0.0,
+   "pass@3": 0.0,
+   "pass^3": 0.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_sobel_filter_0011": {
+   "n": 3,
+   "passes": 3,
+   "pass_rate": 1.0,
+   "pass@3": 1.0,
+   "pass^3": 1.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  },
+  "cvdp_swizzler_0014": {
+   "n": 3,
+   "passes": 0,
+   "pass_rate": 0.0,
+   "pass@3": 0.0,
+   "pass^3": 0.0,
+   "category": "cvdp_debug",
+   "split": "cvdp"
+  }
+ },
+ "meta": {
+  "system": "agent_v3",
+  "provider": "openai",
+  "model": "gpt-6.1-terra",
+  "temperature": 0.7,
+  "trials_per_case": 3,
+  "max_steps": 20,
+  "max_cost": 0.25,
+  "split": "cvdp",
+  "date": "2026-12-09 19:32",
+  "workers": 4,
+  "wall_clock_s": 1174.0
+ }
+}

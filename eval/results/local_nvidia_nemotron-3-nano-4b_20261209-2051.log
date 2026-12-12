@@ -1,0 +1,16 @@
+== local model nvidia/nemotron-3-nano-4b (context 32768)
+[?25lLoading nvidia/nemotron-3-nano-4b 0% ⠋[?25lLoading nvidia/nemotron-3-nano-4b 0% ⠙[?25lLoading nvidia/nemotron-3-nano-4b 2% ⠙[?25lLoading nvidia/nemotron-3-nano-4b 2% ⠹[?25lLoading nvidia/nemotron-3-nano-4b 2% ⠸[?25lLoading nvidia/nemotron-3-nano-4b 4% ⠸[?25lLoading nvidia/nemotron-3-nano-4b 4% ⠼[?25lLoading nvidia/nemotron-3-nano-4b 6% ⠼[?25lLoading nvidia/nemotron-3-nano-4b 6% ⠴[?25lLoading nvidia/nemotron-3-nano-4b 6% ⠦[?25lLoading nvidia/nemotron-3-nano-4b 7% ⠦[?25lLoading nvidia/nemotron-3-nano-4b 100% ⠦[K[?25hModel loaded successfully in 520.00ms.
+(2.64 GiB)
+To use the model in the API/SDK, use the identifier "nvidia/nemotron-3-nano-4b".
+
+IDENTIFIER                   MODEL                        STATUS    SIZE       CONTEXT    PARALLEL    LOAD CONFIG    DEVICE    TTL
+nvidia/nemotron-3-nano-4b    nvidia/nemotron-3-nano-4b    IDLE      2.84 GB    32768      4           LM Studio      Local        
+
+
+== local_nvidia_nemotron-3-nano-4b_hard_k3
+API check OK (lmstudio/nvidia/nemotron-3-nano-4b, test call cost $0.000000)
+8 cases x 3 trials, 1 parallel -> /Users/omsureshprajapati/EE599/Project/rtl-debug-agent 2/eval/results/local_nvidia_nemotron-3-nano-4b_hard_k3
+  [  1/24] d01_skid_buffer                trial 0: PASS [fixed] $0.0000 295.9s  
+  [  2/24] d01_skid_buffer                trial 1: PASS [fixed] $0.0000 42.5s  
+  [  3/24] d01_skid_buffer                trial 2: PASS [fixed] $0.0000 135.3s  
+  [  4/24] d02_credit_flow                trial 0: PASS [fixed] $0.0000 437.2s  

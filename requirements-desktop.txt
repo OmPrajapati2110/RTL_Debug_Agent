@@ -1,4 +1,0 @@
-# Optional: show RTL Debug Studio in its own native window instead of a browser tab.
-# Mac uses the built-in WebKit, Windows uses Edge WebView2 (already on Windows 10/11), Linux uses GTK or Qt.
--r requirements.txt
-pywebview>=5.0

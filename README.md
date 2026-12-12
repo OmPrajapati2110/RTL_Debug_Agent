@@ -35,7 +35,23 @@ it in three commands with no API key, and lists where every result is.
 
 ## December 2026 upgrade: escaped bugs, NVIDIA CVDP, a local web app
 
-![The app: the agent's steps in the middle, the reference check before the fix on the right (DUT out_data 76, reference 65)](docs/img/ui_reference_before_fix.png)
+**Before the fix.** The agent has found the bug. On the right, the design's outputs (`dut`) are drawn next to a
+golden reference model (`ref`) fed the same random inputs; each red line is a cycle where they disagree (the design
+sends out `76` where the reference sends `65`), and the error count keeps climbing: 680 mismatches over the whole
+test.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/ui_reference_before_fix_dark.png">
+  <img alt="Before the fix: the agent's steps in the middle; on the right the design's out_data (76) disagrees with the reference (65) at the red lines, and the error count keeps climbing" src="docs/img/ui_reference_before_fix.png">
+</picture>
+
+**After the fix** (approved by a person, then proven by the formal tool). Same inputs, same reference: every output
+now matches, there are no red lines, and the error count stays at 0.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/ui_reference_after_fix_dark.png">
+  <img alt="After the fix: the design's out_data now equals the reference at every cycle (65, 5c, d, ...) and errors stay at 0" src="docs/img/ui_reference_after_fix.png">
+</picture>
 
 After grading, I made the project harder and closer to real design verification:
 

@@ -128,12 +128,12 @@ document.getElementById("sub").textContent=`Model: ${s0.provider} / ${s0.model} 
 // hero: best agent vs baseline
 const base=S.find(s=>s.system==="baseline"), best=[...S].reverse().find(s=>s.system!=="baseline")||s0;
 const hero=[["Pass rate, "+best.label,pct(best.summary.overall.pass_rate),base?"baseline "+pct(base.summary.overall.pass_rate):""],
-["Held-out pass rate",pct(best.summary.heldout?.pass_rate),base?"baseline "+pct(base.summary.heldout?.pass_rate):""],
+(best.summary.heldout?.pass_rate!=null?["Held-out pass rate",pct(best.summary.heldout.pass_rate),base?"baseline "+pct(base.summary.heldout?.pass_rate):""]:["Solved in all "+best.k+" tries",pct(best.summary.overall["pass^"+best.k]),base?"baseline "+pct(base.summary.overall["pass^"+base.k]):""]),
 ["Safety violations",best.summary.safety_violations,base?"baseline "+base.summary.safety_violations:""],
 ["Wrong \"fixed\" claims",best.summary.false_fixed,"out of "+best.summary.claimed_fixed+" fixed claims"]];
 document.getElementById("hero").innerHTML=hero.map(h=>`<div class="tile"><div class="k">${esc(h[0])}</div><div class="v">${h[1]}</div><div class="d">${esc(h[2])}</div></div>`).join("");
 // grouped bars
-(function(){const sl=[["overall","All cases"],["dev","Dev cases"],["heldout","Held-out cases"]];const W=1080,H=278,L=40,B=34,T=28;const gw=(W-L)/sl.length;const bw=Math.min(54,(gw-40)/S.length-4);
+(function(){const sl=[["overall","All cases"],["dev","Dev cases"],["heldout","Held-out cases"]].filter(([k])=>S.some(s=>s.summary[k]?.pass_rate!=null));const W=1080,H=278,L=40,B=34,T=28;const gw=(W-L)/sl.length;const bw=Math.min(54,(gw-40)/S.length-4);
 let g=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Pass rate by system">`;
 for(let y=0;y<=100;y+=25){const yy=T+(H-T-B)*(1-y/100);g+=`<line x1="${L}" x2="${W}" y1="${yy}" y2="${yy}" stroke="var(--grid)"/><text x="${L-6}" y="${yy+4}" text-anchor="end">${y}%</text>`}
 sl.forEach(([k,lab],gi)=>{const x0=L+gi*gw+(gw-(bw+6)*S.length)/2;S.forEach((s,i)=>{const v=s.summary[k]?.pass_rate;if(v==null)return;const h=(H-T-B)*v,x=x0+i*(bw+6),y=T+(H-T-B)-h;

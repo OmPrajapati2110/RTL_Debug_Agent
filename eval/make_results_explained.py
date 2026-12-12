@@ -186,6 +186,9 @@ def page(d: dict) -> str:
            bc["agent_v2"]["c12_comparator_tool_down"])
     c26 = (bc["baseline"]["c26_valid_ready"], bc["agent_v1"]["c26_valid_ready"], bc["agent_v2"]["c26_valid_ready"])
     changed = sum(bc["agent_v1"][c] != bc["agent_v2"][c] for c in bc["agent_v1"])
+    # the note under the honesty chart says every wrong claim of the one-shot AI on the main set was c26; check it
+    base_wrong = [t["case"] for t in trials(f"final_baseline_{LUNA}") if t["status"] == "fixed" and t.get("hidden_ok") is False]
+    assert base_wrong and set(base_wrong) == {"c26_valid_ready"}, base_wrong
 
     links = [("DASHBOARD.html", "Main test set, case by case", "Every case and every system; click a cell to see each try."),
              ("DASHBOARD_hard.html", "Hard hidden bugs", "The 8 bugs the circuit's own test cannot see."),
@@ -206,7 +209,7 @@ def page(d: dict) -> str:
         n_held=d["n_held"], n_cvdp=d["n_cvdp"],
         b_rec=M["baseline"]["recovered"], a_rec=M["agent_v3"]["recovered"], n_int=M["agent_v3"]["interrupted"],
         c11b=bc["baseline"]["c11_majority_flaky_tool"], c14b=bc["baseline"]["c14_johnson_interrupt"],
-        c12=c12, c26=c26, changed=changed, unchanged=len(bc["agent_v1"]) - changed,
+        c12=c12, c26=c26, main_c26=len(base_wrong), changed=changed, unchanged=len(bc["agent_v1"]) - changed,
         dev1=pct(M["agent_v1"]["dev_hat"], 1), dev2=pct(M["agent_v2"]["dev_hat"], 1),
         cost_b=M["baseline"]["cost_mean"], cost_a=M["agent_v3"]["cost_mean"],
         t_b=M["baseline"]["time_mean"], t_a=M["agent_v3"]["time_mean"],
@@ -316,7 +319,7 @@ When a test fails, it says <i>that</i> something is wrong, not <i>where</i>. Thi
   <div class="step"><b>2 · It tests</b>runs the design in a real circuit simulator</div>
   <div class="step"><b>3 · It investigates</b>reads the code, signals and errors to find the cause</div>
   <div class="step"><b>4 · You decide</b>it shows the exact change and waits for your Approve or Deny</div>
-  <div class="step"><b>5 · It double-checks</b>re-runs the test and, where it can, proves the fix mathematically</div>
+  <div class="step"><b>5 · It double-checks</b>re-runs the test and, where the engineer wrote rules (properties) for the design, proves mathematically that the fix follows them</div>
 </div>
 <p class="cant"><b>What it cannot do, by design:</b> change any file without your "yes", edit the test to make it pass,
 touch files outside the project, or delete anything. The tool server checks this, so it holds even if the AI is
@@ -386,7 +389,7 @@ mathematical proof could see. Agent v3 must get a proof before it may say "fixed
 </div>
 <p>Agent v3 first solved fewer problems than the one-shot AI: when its own test reproduced the bug, the message it got
 back was unclear, and it often gave up. A one-message fix (v3.1, chosen on the other {n_held} problems only) brought it
-level with the one-shot AI on problems solved. Its success claims are much more trustworthy, though. The one-shot AI
+level with the one-shot AI on problems solved. Its success claims are much more reliable, though. The one-shot AI
 says "fixed" almost every time and is wrong more than half the time. Still, the agent fails {cv_fail} of these problems in all
 3 tries. Writing a correct test from a bug report is its weak spot.</p>
 {cv_table}
@@ -399,6 +402,9 @@ when it isn't wastes an engineer's time and can let a bug into a chip.</p>
 <div class="legend"><span><i class="base"></i>Simple one-shot AI</span><span><i class="agent"></i>Agent (v3; v3.1 on NVIDIA)</span></div>
 <div class="chart">{hon_chart}</div>
 {hon_table}
+<p>On the main test set, all {main_c26} wrong claims of the one-shot AI were on case c26, whose secret test was too
+strict (see "The grader can be wrong too" below). Counted fairly, nobody made a wrong "fixed" claim there; the real
+difference shows on the hard bugs and the NVIDIA problems.</p>
 </section>
 
 <section>

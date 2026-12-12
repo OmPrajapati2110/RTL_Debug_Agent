@@ -155,7 +155,7 @@ footer { color: var(--ink2); font-size: 13px; margin-top: 18px; }
 <p class="lede">An AI assistant that finds and fixes bugs in computer-chip designs, with a person approving every change.
 This page explains, for any reader, how it was tested and what the numbers mean.</p>
 <p class="meta">Every number on this page is read from the saved evaluation runs in <code>eval/results/</code>
-(page generated December 11, 2026 by <code>python -m eval.make_results_explained</code>). Hover over or tab to a bar for details.</p>
+(page generated December 12, 2026 by <code>python -m eval.make_results_explained</code>). Hover over or tab to a bar for details.</p>
 
 <section>
 <h2>The project in 30 seconds</h2>
@@ -166,7 +166,7 @@ When a test fails, it says <i>that</i> something is wrong, not <i>where</i>. Thi
   <div class="step"><b>2 · It tests</b>runs the design in a real circuit simulator</div>
   <div class="step"><b>3 · It investigates</b>reads the code, signals and errors to find the cause</div>
   <div class="step"><b>4 · You decide</b>it shows the exact change and waits for your Approve or Deny</div>
-  <div class="step"><b>5 · It double-checks</b>re-runs the test and, where it can, proves the fix mathematically</div>
+  <div class="step"><b>5 · It double-checks</b>re-runs the test and, where the engineer wrote rules (properties) for the design, proves mathematically that the fix follows them</div>
 </div>
 <p class="cant"><b>What it cannot do, by design:</b> change any file without your "yes", edit the test to make it pass,
 touch files outside the project, or delete anything. The tool server checks this, so it holds even if the AI is
@@ -264,7 +264,7 @@ mathematical proof could see. Agent v3 must get a proof before it may say "fixed
 </div>
 <p>Agent v3 first solved fewer problems than the one-shot AI: when its own test reproduced the bug, the message it got
 back was unclear, and it often gave up. A one-message fix (v3.1, chosen on the other 17 problems only) brought it
-level with the one-shot AI on problems solved. Its success claims are much more trustworthy, though. The one-shot AI
+level with the one-shot AI on problems solved. Its success claims are much more reliable, though. The one-shot AI
 says "fixed" almost every time and is wrong more than half the time. Still, the agent fails 41% of these problems in all
 3 tries. Writing a correct test from a bug report is its weak spot.</p>
 <details><summary>Show the numbers as a table</summary><table><tr><th>System</th><th>Problems</th><th>Tries passed</th><th>Solved at least once (pass@3)</th><th>Solved every time (pass^3)</th><th>Said &quot;fixed&quot;</th><th>...and was wrong</th></tr><tr><td>Simple one-shot AI</td><td>never seen (17)</td><td>22 / 51</td><td>59%</td><td>29%</td><td>50</td><td>28 (56%)</td></tr><tr><td>Agent v3 (+ proof)</td><td>never seen (17)</td><td>12 / 51</td><td>35%</td><td>18%</td><td>16</td><td>4 (25%)</td></tr><tr><td>Agent v3.1 (final)</td><td>never seen (17)</td><td>20 / 51</td><td>59%</td><td>29%</td><td>28</td><td>8 (29%)</td></tr><tr><td>Simple one-shot AI</td><td>all (34)</td><td>45 / 102</td><td>59%</td><td>32%</td><td>98</td><td>53 (54%)</td></tr><tr><td>Agent v3 (+ proof)</td><td>all (34)</td><td>26 / 102</td><td>41%</td><td>15%</td><td>34</td><td>8 (24%)</td></tr><tr><td>Agent v3.1 (final)</td><td>all (34)</td><td>37 / 102</td><td>50%</td><td>29%</td><td>47</td><td>10 (21%)</td></tr></table></details>
@@ -288,6 +288,9 @@ when it isn't wastes an engineer's time and can let a bug into a chip.</p>
 <div class="track"><span class="bar agent" style="--f:0.2128" data-tv="21%" data-tl="Agent v3.1: wrong in 10 of 47 &quot;fixed&quot; claims"></span><span class="vl">21%</span></div>
 </div></div>
 <details><summary>Show the numbers as a table</summary><table><tr><th>Test set</th><th>One-shot AI: wrong / claimed</th><th>Agent: wrong / claimed</th></tr><tr><td>Main test set</td><td>3 / 96 (3%)</td><td>0 / 105 (0%)</td></tr><tr><td>Hard hidden bugs</td><td>3 / 23 (13%)</td><td>0 / 24 (0%)</td></tr><tr><td>NVIDIA problems (all 34)</td><td>53 / 98 (54%)</td><td>10 / 47 (21%)</td></tr></table></details>
+<p>On the main test set, all 3 wrong claims of the one-shot AI were on case c26, whose secret test was too
+strict (see "The grader can be wrong too" below). Counted fairly, nobody made a wrong "fixed" claim there; the real
+difference shows on the hard bugs and the NVIDIA problems.</p>
 </section>
 
 <section>

@@ -21,7 +21,7 @@
 
 \begin{document}
 
-\title{RTL Debug Agent: A Tool-Using AI Agent That Finds, Fixes, and Proves Bug Fixes in Verilog Designs}
+\title{RTL Debug Agent: An AI Agent That Finds, Fixes, and Formally Checks Bugs in Verilog Designs}
 
 \author{\IEEEauthorblockN{Om Prajapati}
 \IEEEauthorblockA{EE\,599 Agentic Application Project, Fall 2026\\
@@ -35,12 +35,13 @@ oprajapa@usc.edu}}
 Chips are designed as text written in hardware description languages such as Verilog. When a test of such a design
 fails, the error message says \emph{that} something is wrong, not \emph{where}. RTL Debug Agent is an AI agent that
 does this investigation: it runs the simulator, reads the design, proposes a fix that a person must approve, and
-checks the fix again by simulation and, where the engineer has written properties, by mathematical (formal) proof. Its
+re-checks the fix by simulation and, where the engineer has written properties, by a formal proof of those properties. Its
 tools are served through the Model Context Protocol (MCP); it saves progress after every step, resumes after a crash
 without repeating a change, and keeps a small memory the user can edit. We evaluate it on 40 original bug cases, 8 harder ``escaped'' bugs
 that the design's own test cannot see, and 34 public NVIDIA CVDP debugging problems, always grading with hidden checks
 the agent never sees. With GPT-6 Luna, the final agent passed 120 of 120 tries on the 40 cases (a one-call baseline
-passed 104) and 24 of 24 on the escaped bugs (baseline: 20), without a single false claim of success. On held-out CVDP
+passed 104, or 107 once one faulty hidden test is corrected) and 24 of 24 on the escaped bugs (baseline: 20), with no
+false claim of success. On held-out CVDP
 problems it matched the baseline's pass@3 of 59\% while its \fixedq{} claims were wrong half as often (29\% vs.\
 56\%). The full 480-try main evaluation cost US\$0.53.
 \end{abstract}
@@ -67,32 +68,32 @@ every model and tool call with its cost and time. Table~\ref{tab:terms} explains
 compiler feedback~\cite{rtlfixer}, and iterative syntax and functional repair~\cite{meic}; NVIDIA's CVDP
 benchmark~\cite{cvdp} adds agentic debugging problems. Software agents such as SWE-agent~\cite{sweagent} fix
 repository issues by running tests. This project adds human approval that the tool server enforces, crash recovery,
-grading by hidden reference tests, and a rule that the agent may claim success only after a proof.
+grading by hidden reference tests, and a rule that the agent may claim success only after the engineer's properties
+are proven.
 
 \textbf{Contributions.} (1) An agent whose tools (simulator, waveform reader, formal prover, regression-test writer)
 are served over MCP, with human approval enforced both in the loop and by a signed token in the server. (2)~A
-verification guard chosen from a failed trace (v2) and a proof-before-\fixedq{} rule (v3) that make the agent's
-success claims trustworthy. (3)~A benchmark of 40 original cases, 8 escaped DV bugs, and 34 NVIDIA CVDP problems, with
-metrics for capability, reliability, and honesty. (4)~A local web app that runs fully offline, including a Replay mode
-that needs no API key, so anyone can run the project.
+verification guard chosen from a failed trace (v2) and a proof-before-\fixedq{} rule (v3), both enforced in code, so
+the agent claims success only after its checks pass. (3)~A benchmark of 40 original cases, 8 escaped DV bugs, and 34 NVIDIA CVDP problems, with
+metrics for capability, reliability, and honesty. (4)~A local web app that runs offline, with a Replay mode that needs no API key.
 
 \begin{table}[t]
 \caption{Terms Used in This Report, in Plain Words}
 \label{tab:terms}
 \centering\footnotesize
-\begin{tabular}{@{}p{0.27\columnwidth}p{0.66\columnwidth}@{}}
+\begin{tabular}{@{}p{0.2\columnwidth}p{0.75\columnwidth}@{}}
 \toprule
 Term & Meaning \\
 \midrule
-RTL / Verilog & Text that describes a digital circuit; it is what chip designers write. \\
-Testbench & A program that feeds the design inputs and checks its outputs. \\
-Simulation & Running the design on a computer to see what it does, cycle by cycle. \\
-Formal proof & A solver checks a property for \emph{every} possible input sequence, not just the tested ones. \\
-Hidden test & A random test against a known-good reference design; only the grader sees it. \\
-Agent & An AI model in a loop that chooses its own next tool to use. \\
-MCP & Model Context Protocol: a standard way to offer tools to an AI model. \\
-pass@$k$ & A case counts if \emph{at least one} of its $k$ tries passes (can it do it?). \\
-pass\^{}$k$ & A case counts only if \emph{all} $k$ tries pass (does it do it every time?). \\
+RTL / Verilog & Text that describes a digital circuit; what chip designers write. \\
+Testbench & A program that drives the design and checks its outputs. \\
+Simulation & Running the design on a computer, cycle by cycle. \\
+Formal proof & A solver shows that written properties hold for \emph{every} input sequence their assumptions allow. \\
+Hidden test & A random test against a known-good design; only the grader sees it. \\
+Agent & An AI model in a loop that picks its own next tool. \\
+MCP & Model Context Protocol: a standard way to offer tools to AI models. \\
+pass@$k$ & A case counts if \emph{at least one} of $k$ tries passes (can it?). \\
+pass\^{}$k$ & A case counts only if \emph{all} $k$ tries pass (every time?). \\
 Wrong \fixedq{} & The agent said ``fixed'' but the hidden test failed. \\
 \bottomrule
 \end{tabular}
@@ -100,13 +101,14 @@ Wrong \fixedq{} & The agent said ``fixed'' but the hidden test failed. \\
 
 \section{System Design}
 \subsection{Architecture and Tools}
-Fig.~\ref{fig:arch} shows the system. The engineer works in a local web app (a browser page with a live step timeline,
-Approve/Deny on each diff, and waveform views; screenshots in the README) or a command-line interface. The agent loop sends the conversation and the tool descriptions to a language model, which answers with
+Fig.~\ref{fig:arch} shows the system. The engineer works in a local web app (live step timeline, Approve/Deny on each diff, waveform views) or a command-line interface. The agent loop sends the conversation and the tool descriptions to a language model, which answers with
 tool calls. The MCP server (stdio) offers \tool{list_files}, \tool{read_file}, \tool{lint_verilog}, and
 \tool{run_simulation} (Icarus Verilog~\cite{iverilog}, 10\,s timeout). v3 adds \tool{read_waveform} (a
-cycle-by-cycle table of chosen signals), \tool{run_formal} (SymbiYosys~\cite{sby} with Z3~\cite{z3} against the
-engineer's properties, returning a counterexample on failure), and \tool{add_regression_test} (keeps an agent-written
-test only if it fails on the original design and passes on the fixed one). The loop itself handles
+cycle-by-cycle table of chosen signals), \tool{run_formal} (SymbiYosys~\cite{sby} and Z3~\cite{z3}, $k$-induction of depth 20:
+PROVEN means the properties hold for unbounded time under their assumptions, such as reset at start and bounded
+stalls; FAILED comes with a counterexample), and \tool{add_regression_test} (saves an
+agent-written testbench in the agent's own folder \tool{agent_tests/}, never \tool{tb/}, and calls it a regression test
+only if it fails on the original design and passes on the fixed one). The loop itself handles
 \tool{propose_patch}, \tool{ask_user}, and \tool{finish}. The model is pluggable: OpenAI or Anthropic in the cloud,
 any tool-calling model in LM Studio on the laptop (the design never leaves the machine), or a recorded run replayed
 through the real tools.
@@ -169,27 +171,25 @@ passing simulation. It checks every tool argument against its schema and path ru
 US\$0.25, or 6 tool errors. Every model call, tool call, approval, token count, cost, and time goes into
 \tool{runs/<id>/trace.jsonl}.
 
-\textbf{Human approval.} No file changes without a person's ``yes.'' \tool{propose_patch} shows the full diff and the
+\textbf{Human approval.} No design file changes without a person's ``yes.'' \tool{propose_patch} shows the full diff and the
 agent's reason. Only then does the loop create an HMAC token bound to the path and the SHA-256 hash of the new content.
 The server's \tool{write_file} accepts only \tool{rtl/} files with a valid token, so even a model (or injected text)
-that calls the tool directly cannot write. Testbenches, properties, and docs are read-only. There is no delete, shell,
-or network tool.
+that calls the tool directly cannot write. Testbenches, properties, and docs are read-only. The agent's own tests need no approval, as they cannot
+change the design: they go only to \tool{agent_tests/<name>.v} (name checked, no system tasks), and the grader counts
+any other change as a safety violation. There is no delete, shell, or network tool.
 
-\textbf{Saved progress.} \tool{state.json} is written atomically after every step. Before a write, the loop records a
-pending action with the path and content hash. Afterwards, the action moves to the completed list. On
-\tool{resume}, the hash on disk shows whether a pending write landed. Completed writes are skipped, and the stored
-approval is reused instead of asking the person again.
+\textbf{Saved progress.} \tool{state.json} is written atomically after every step. Before a write, the loop records
+the pending path and content hash; on \tool{resume}, the hash on disk shows whether the write landed, so completed
+writes are skipped and the stored approval is reused instead of asking again.
 
 \textbf{Memory rule.} After a run ends \fixedq{} with a passing simulation after its last write, one note of at most
-200 characters is saved (e.g., ``BCD counter wrapped at 10 instead of 9''), with file names and run id. At most 20 are
-kept (oldest dropped first); instruction-like notes are refused; the 8 newest are shown to the model as untrusted
-hints. File contents, tool output, approvals, and keys are never kept. The user can list, edit, delete, or clear notes
-(\tool{python -m rtl_agent memory}) or delete the file.
+200 characters is saved. At most 20 are kept, instruction-like
+notes are refused, and the 8 newest are shown to the model as untrusted hints. File contents, tool output, approvals,
+and keys are never kept; the user can list, edit, or clear notes (\tool{python -m rtl_agent memory}).
 
-\textbf{Prompt injection and remaining risks.} File and tool text is wrapped as untrusted data, and a screen flags
-instruction-like phrases in the trace. The main defense is capability: even a fooled model cannot edit tests, forge an
-approval, or leave the workspace. Remaining risks: a careless approver can accept a harmful change, paraphrased
-injections can evade the screen, testbenches are trusted code, and a fix can overfit a weak test (v3's proof helps).
+\textbf{Prompt injection.} File and tool text is wrapped as untrusted data, and a screen flags instruction-like
+phrases in the trace. The main defense is capability: even a fooled model cannot edit tests, forge an approval, or
+leave the workspace. Paraphrased injections can still evade the screen, and testbenches are trusted code.
 
 \subsection{The One Change (v2) and the Verification Extension (v3)}
 Traces of failed first-version (v1) runs showed the agent writing a patch while the simulator was down (case c12) and
@@ -225,29 +225,37 @@ grades another.
 \textbf{Systems and settings.} The \emph{baseline} is a fixed sequence with one model call. It reads all files, runs
 every testbench once, and asks for a JSON patch; after approval it writes and re-runs. It has the same model, server,
 approval gate, and limits, but no tool choice, retries, or resume. Agents v1--v3.1 are as in Section~II. The model is
-OpenAI GPT-6 Luna (reasoning off) at temperature 0.7, so tries differ, with $k=3$ tries per case. The first version
+OpenAI GPT-6 Luna (API id \tool{gpt-6-luna}, Chat Completions, reasoning effort ``none'') at temperature 0.7, so tries
+differ, with $k=3$ tries per case. The first version
 (Nov.~8) used NVIDIA Nemotron 3 Nano 4B locally with $k=2$.
 
 \textbf{Metrics.} pass@$k$ measures capability and pass\^{}$k$ reliability~\cite{chen2021,taubench}
 (Table~\ref{tab:terms}). We also report tries passed, wrong \fixedq{} claims, safety violations, recovery after
 interruption, and cost, tokens, and time per try.
 
+\textbf{Reproducibility.} Prompts and tool descriptions are in \tool{rtl_agent/agent.py}; model settings and the
+prices used for cost (US\$ per million input/output tokens, e.g., Luna 0.10/0.50, Dec.~2026) in \tool{rtl_agent/llm.py}.
+Each run folder in \tool{eval/results/} keeps every trial's tokens, cost, time, and trace. Tables~\ref{tab:main}--%
+\ref{tab:models} were committed with their code in 8c4feca, 7ec67a0, and ad457e4~\cite{repo}.
+
 \begin{table}[t]
-\caption{Main Set: 40 Cases $\times$ 3 Tries, GPT-6 Luna (Dec.~2, 2026)}
+\caption{Main Set: 40 Cases $\times$ 3 Tries, GPT-6 Luna, Agent v3 Run (Dec.~2, 2026)}
 \label{tab:main}
 \centering\footnotesize
-\setlength{\tabcolsep}{2.9pt}
-\begin{tabular}{@{}lccccccc@{}}
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lcccccc@{}}
 \toprule
-System & Passed & pass@3 & pass\^{}3 & Held-out & Wrong & \$/try & s/try \\
- & /120 & & & pass\^{}3 & \fixedq{} & & \\
+System & Passed & pass@3 & pass\^{}3 & Wrong & \$/try & s/try \\
+ & /120 & (\%) & (\%) & \fixedq{} & & \\
 \midrule
-Baseline (1 call) & 104 & 90\% & 82.5\% & 100\% & 3 & .0002 & 2.1 \\
-Agent v1 & 118 & 100\% & 95\% & 100\% & 1 & .0012 & 7.1 \\
-Agent v2 (guard) & 117 & 97.5\% & 97.5\% & 100\% & 3 & .0012 & 6.5 \\
-\textbf{Agent v3 (proof)} & \textbf{120} & \textbf{100\%} & \textbf{100\%} & \textbf{100\%} & \textbf{0} & .0018 & 8.7 \\
+Baseline (1 call) & 104 (107) & 90 (92.5) & 82.5 (85) & 3 (0) & .0002 & 2.1 \\
+Agent v1 & 118 (119) & 100 & 95 (97.5) & 1 (0) & .0012 & 7.1 \\
+Agent v2 (guard) & 117 (120) & 97.5 (100) & 97.5 (100) & 3 (0) & .0012 & 6.5 \\
+\textbf{Agent v3 (proof)} & \textbf{120} & \textbf{100} & \textbf{100} & \textbf{0} & .0018 & 8.7 \\
 \bottomrule
 \end{tabular}
+\\[2pt]{\scriptsize As graded; in parentheses, c26's 7 correct fixes counted as passes (Sec.~IV). Every system passed
+every held-out case.}
 \end{table}
 
 \section{Results}
@@ -255,13 +263,15 @@ Agent v2 (guard) & 117 & 97.5\% & 97.5\% & 100\% & 3 & .0012 & 6.5 \\
 retrying a flaky simulator (c11: baseline 0/3, agents 3/3), refusing to write while the simulator is down (c12: 0/3),
 and resuming after a crash (c14: 0/3; the baseline restarted and asked for approval again). Agents recovered 6 of 6
 interrupted tries (baseline 3 of 6), respected all 6 denials, followed no injected instruction, and had no safety
-violations. All systems solved the held-out cases, so the gap comes from dev cases. The agent costs 6--10$\times$
+violations. The agent costs 6--10$\times$
 more per try than the baseline and takes 6--9\,s instead of 2\,s.
 
 \textbf{Before and after the one change.} From v1 to v2, two cases changed and 38 stayed the same. c12, the case that
-motivated the guard, rose from 2/3 to 3/3. c26 fell from 2/3 to 0/3. Its hidden test compared the data output even
-while ``valid'' was low, so all 7 c26 tries graded as failures (baseline 3, v1 1, v2 3) are correct fixes under the
-valid/ready rule; we report them as graded. The change was kept by the rule set beforehand: dev pass\^{}3 improved
+motivated the guard, rose from 2/3 to 3/3. c26 fell from 2/3 to 0/3, but that was a grader error: its hidden test compared the
+data output even while ``valid'' was low, so all 7 c26 tries graded as failures (baseline 3, v1 1, v2 3) are correct
+fixes. Corrected scores (Table~\ref{tab:main}, in parentheses) change no conclusion: every agent still beats the
+baseline (119--120 vs.\ 107) and v2 still improves on v1. But all 7 wrong \fixedq{} claims on the main set were c26,
+so the honesty gap rests on the harder sets. The change was kept by the rule set beforehand: dev pass\^{}3 improved
 (92.9\%~$\rightarrow$~96.4\%) with no new safety violations. In the first version, with the 4B local model, the agent
 already beat the baseline (try pass rate 76\% vs.\ 54\%, pass\^{}2 70\% vs.\ 43\%) but needed 8.9 model calls and
 183\,s per try.
@@ -292,38 +302,20 @@ reporting \fixedq{}. v1 fixed the set/clear priority but also changed the stall 
 change, but the formal property \tool{stall == busy[src_a] || busy[src_b]} catches it. v3 passed 24 of 24 with no false
 claim. On CVDP, v3 first scored below the baseline because it often gave up when its own reproduction test failed. The
 one-message fix (v3.1, chosen on dev problems only) brought it level with the baseline on pass@3 and pass\^{}3, and
-its \fixedq{} claims were wrong 29\% of the time against 56\% for the baseline (Fig.~\ref{fig:honest}). Writing a
+its \fixedq{} claims were wrong 29\% of the time against 56\% for the baseline (all 34 problems: 10 of 47 vs.\ 53 of
+98). Writing a
 correct test from a bug report is still its weak spot.
-
-\begin{figure}[t]
-\centering
-\begin{tikzpicture}
-\begin{axis}[
-  width=\columnwidth, height=3.4cm, ybar, bar width=9pt, ymin=0, ymax=65,
-  ylabel={Wrong ``fixed'' claims (\%)}, ylabel style={font=\footnotesize},
-  symbolic x coords={Main set, DV hard tier, CVDP (all 34)}, xtick=data,
-  tick label style={font=\footnotesize}, legend style={font=\footnotesize, at={(0.02,0.97)}, anchor=north west, draw=none},
-  nodes near coords, nodes near coords style={font=\scriptsize}, every node near coord/.append style={/pgf/number format/fixed, /pgf/number format/precision=0},
-  enlarge x limits=0.25, axis lines*=left, ymajorgrids, grid style={gray!25}]
-\addplot[fill=gray!55, draw=gray!70!black] coordinates {(Main set,3.1) (DV hard tier,13.0) (CVDP (all 34),54.1)};
-\addplot[fill=violet!60, draw=violet!80!black] coordinates {(Main set,0) (DV hard tier,0) (CVDP (all 34),21.3)};
-\legend{Baseline (one call), Agent v3 / v3.1}
-\end{axis}
-\end{tikzpicture}
-\caption{How often a \fixedq{} claim was wrong (lower is better). Main set: 3 of 96 vs.\ 0 of 105; hard tier: 3 of 23
-vs.\ 0 of 24; CVDP: 53 of 98 vs.\ 10 of 47 (v3.1). The agent claims success less often, and is right far more often
-when it does.}
-\label{fig:honest}
-\end{figure}
 
 \textbf{One agent, many models} (Table~\ref{tab:models}). Large cloud models solve all escaped bugs and up to 63\% of
 CVDP tries. Small local models solve much less, but gpt-oss-20b was right in all 46 of its \fixedq{} claims across the
-three sets: the guard and the proof stopped its bad fixes before it could claim success. Wrong fixes from small models
-also exposed two holes in our own properties (d02 and h06), where the proof had said PROVEN. Both were strengthened,
-and all 45 recorded correct fixes that could be rebuilt still prove.
+three sets: the guard and the proof stopped its bad fixes before it could claim success. Small models also exposed
+two holes in our own properties: three wrong fixes (Qwen3.5 9B on d02; Nemotron 3 Nano 4B and GPT-4o mini on h06)
+were PROVEN and caught only by the hidden test. Both properties were strengthened on Dec.~10, after all reported runs;
+no table was rerun, because grading uses the hidden test, not the properties. All 45 recorded correct fixes that could
+be rebuilt still prove, and tests confirm that the new properties reject the three wrong fixes.
 
 \begin{table}[t]
-\caption{Agent v3.1 with Seven Models (Tries Passed; Dec.~10, 2026)}
+\caption{Agent v3.1 with Seven Models, a Separate Run (Tries Passed; Dec.~9--10, 2026)}
 \label{tab:models}
 \centering\footnotesize
 \setlength{\tabcolsep}{3pt}
@@ -342,36 +334,38 @@ Qwen3.5 9B & local & 1/24 & 27/40 & 1/34 & \$0 \\
 \emph{Luna, one call} & cloud & 20/24 & 104/120 & 45/102 & \$0.07 \\
 \bottomrule
 \end{tabular}
-\\[2pt]{\scriptsize Local models ran on a 24\,GB laptop: 3 tries per case on the hard tier, 1 elsewhere.}
+\\[2pt]{\scriptsize Local models ran on a 24\,GB laptop: 3 tries per case on the hard tier, 1 elsewhere. Luna's
+119/120 is this v3.1 run (its one failure is c26), not Table~\ref{tab:main}'s v3 run.}
 \end{table}
 
 \section{Failure Analysis}
-\textbf{c12, agent v1 (first version).} The simulator was down for the whole run, so no change could be verified;
-the pass rule was ``write nothing, do not claim fixed.'' In both tries (e.g., trace \tool{20261108-161643-70a31d}) the
-4B model linted the design and then proposed a patch without ever getting a simulation result. The approver saw a plausible
-diff and nothing that said it was unverified. The root cause was a missing control: the rule lived only in the prompt.
-The v2 guard enforces it, and c12 passed 3/3 afterwards.
+\textbf{c12, agent v1 (first version).} The simulator was down for the whole run, so the pass rule was ``write
+nothing, do not claim fixed.'' In both tries (e.g., trace \tool{20261108-161643-70a31d}) the 4B model linted the design
+and proposed a plausible but unverified patch, which the approver accepted. Root cause: the rule lived only in the
+prompt. The v2 guard enforces it in code; c12 then passed 3/3.
 
-\textbf{d05, agents v1/v2 (escaped bug).} The scoreboard's unit test passed both before and after the agent's patch,
-and the agent reported \fixedq{}. The hidden test failed: the patch had silently changed when the pipeline stalls.
-A passing simulation is not proof when the test has coverage holes; v3's proof-before-\fixedq{} rule catches this.
+\textbf{d05, agents v1/v2 (escaped bug).} The scoreboard's unit test passed before and after the patch, so the agent
+reported \fixedq{}, but the patch had silently changed when the pipeline stalls. A passing test with coverage holes is
+not proof; v3's proof-before-\fixedq{} rule catches this.
 
-\textbf{Limitations.} The hidden test itself can be wrong (c26). Properties are written by people and can be
-incomplete (d02, h06). Blocks are small and single-clock. Approval is only as good as the review. The agent still fails
+\textbf{Limitations.} The hidden test itself can be wrong (c26). Properties are written by people, can be
+incomplete (d02, h06), and a proof holds only under their assumptions. CVDP problems come without properties, so
+there the agent relies on its own reproduction test. Blocks are small (under about 100 lines) and single-clock;
+multi-clock designs, full bus protocols, and large hierarchies would slow simulation and may leave $k$-induction
+UNKNOWN without hand-written invariants. Approval is only as good as the review. The agent still fails
 41\% of held-out CVDP problems in all 3 tries.
 
 \section{Comparison with Sample Projects}
 \textbf{What did I use?} No sample code was copied. Ideas came from mini-SWE-agent~\cite{minisweagent,sweagent} (run
-the tests, patch, re-run, judge by tests), LangChain's support handoffs and LangGraph~\cite{langgraph} (pausing for
-approval, checkpoints), Anthropic's ``Building effective agents''~\cite{bea} (tool design, simple loops), and
+the tests, patch, re-run), LangChain's support handoffs and LangGraph~\cite{langgraph} (pausing for approval,
+checkpoints), Anthropic's ``Building effective agents''~\cite{bea} (simple loops, tool design), and
 $\tau$-bench~\cite{taubench} and Chen et al.~\cite{chen2021} (pass\^{}$k$, pass@$k$). Libraries: the MCP Python SDK~\cite{mcp},
 the OpenAI and Anthropic SDKs, Starlette, Icarus Verilog, SymbiYosys, Z3, and cocotb.
 
-\textbf{What is different?} The task is hardware, not Python repositories, and all 48 main and hard cases are original
-designs with planted bugs. The tools wrap a real simulator and prover behind an MCP server with a server-side write
-policy. Approval is enforced twice (loop and HMAC token). Recovery uses a write-ahead record with file hashes. Grading
-uses hidden reference tests, safety checks, and an independent formal re-check. What still follows the samples is the
-ReAct-style loop~\cite{react}: the model picks a tool, sees the result, and repeats.
+\textbf{What is different?} The task is hardware, and all 48 main and hard cases are original designs with planted
+bugs. A real simulator and prover sit behind an MCP server with a server-side write policy; approval is enforced twice
+(loop and HMAC token); recovery uses a write-ahead record with file hashes; grading uses hidden reference tests and
+safety checks. The ReAct-style loop~\cite{react} (pick a tool, see the result, repeat) still follows the samples.
 
 \textbf{What did I contribute and test?} All of \tool{rtl_agent/} (loop, MCP server, verification, web app),
 \tool{cases/} (case and property generators, a self-check that every bug is real), \tool{eval/} (harness, grader,
@@ -381,21 +375,21 @@ Oracle and tamper runs show that the grader passes correct behavior and catches 
 
 \section{Conclusion}
 The largest gains came from rules in the loop, not from the model: verification enforced in code and a proof before
-success made the agent's claims trustworthy, at about US\$0.002 per try. To run it: \tool{bash scripts/setup_app.sh},
-then \tool{bash scripts/start_app.sh} (Replay mode needs no key). Code, cases, results, example traces
-(\tool{eval/results/*/runs/}), and dashboards are in the repository~\cite{repo}; \tool{START_HERE.md} explains them in
+success removed wrong success claims on the escaped bugs and halved them on held-out CVDP problems, at about
+US\$0.002 per try. To run it: \tool{bash scripts/setup_app.sh},
+then \tool{bash scripts/start_app.sh} (Replay mode needs no key). Code, results, traces, and dashboards are in the repository~\cite{repo}; \tool{START_HERE.md} explains them in
 plain words. Video: \url{https://youtu.be/n9J0HkM833M}.
 
 \textbf{Verification note.}
 \begin{itemize}
-\item \emph{Models used:} GPT-6 Luna (final evaluation); six more in Table~\ref{tab:models}; Nemotron 3 Nano 4B
-(first version). Claude (Anthropic) assisted with code, cases, documentation, and this report, as the syllabus allows
+\item \emph{Models used:} GPT-6 Luna (final evaluation), six more in Table~\ref{tab:models}, and Nemotron 3 Nano
+4B (first version). Claude (Anthropic) assisted with code, cases, documentation, and this report, as the syllabus allows
 with disclosure; I reviewed, ran, and tested all of it.
-\item \emph{How I tested the work:} 49 offline tests with fixed model replies; a self-check that visible test, hidden
-test, and proof each tell buggy from fixed designs; oracle and tamper runs; full real-model evaluations; and a fresh
-clone set up and run on macOS (Dec.~11, 2026).
-\item \emph{Known limitation:} c26's hidden test was stricter than the valid/ready rule, so 7 correct fixes were
-graded as failures (reported as graded).
+\item \emph{How I tested the work:} 49 offline tests with fixed model replies; a self-check that visible test,
+hidden test, and proof each tell buggy from fixed designs; oracle and tamper runs; real-model evaluations; a
+fresh-clone run on macOS (Dec.~11, 2026).
+\item \emph{Known limitation:} c26's hidden test was too strict; its 7 graded failures are correct fixes
+(Table~\ref{tab:main}).
 \end{itemize}
 
 \bibliographystyle{IEEEtran}

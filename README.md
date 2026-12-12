@@ -45,7 +45,7 @@ test.
   <img alt="Before the fix: the agent's steps in the middle; on the right the design's out_data (76) disagrees with the reference (65) at the red lines, and the error count keeps climbing" src="docs/img/ui_reference_before_fix.png">
 </picture>
 
-**After the fix** (approved by a person, then proven by the formal tool). Same inputs, same reference: every output
+**After the fix** (approved by a person, then formally proven against the block's written properties). Same inputs, same reference: every output
 now matches, there are no red lines, and the error count stays at 0.
 
 <picture>

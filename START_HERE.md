@@ -118,6 +118,9 @@ switches between them and remembers your choice.
 All of these are plain files in this folder. Double-click an `.html` file to open it in your browser; no server is
 needed.
 
+The same pages are online, with nothing to download: https://omprajapati2110.github.io/RTL_Debug_Agent/submission/RESULTS_EXPLAINED.html (from the public copy, where the
+text of NVIDIA's problems is left out).
+
 | Open this | What you see |
 |---|---|
 | [`submission/RESULTS_EXPLAINED.html`](submission/RESULTS_EXPLAINED.html) | **Start here.** All results in plain words, with charts and a glossary, and links to everything below |

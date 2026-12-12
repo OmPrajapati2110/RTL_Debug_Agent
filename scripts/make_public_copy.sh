@@ -57,6 +57,19 @@ EOF
 COURSE_URL="https://github.com/usc-agentic/ee599-designing-and-building-autonomous-ee599-agentic-applic-omprajapati2110"
 PUBLIC_URL="${PUBLIC_URL:-https://github.com/OmPrajapati2110/RTL_Debug_Agent}"
 grep -rl --include='*.md' "$COURSE_URL" "$OUT" | while read -r f; do sed -i.bak "s#$COURSE_URL#$PUBLIC_URL#g" "$f" && rm -f "$f.bak"; done
+# on GitHub Pages a link to a Markdown file or a folder does not open: send those two to the repository page
+sed -i.bak -e "s#href=\"../START_HERE.md\"#href=\"$PUBLIC_URL/blob/main/START_HERE.md\"#" \
+  -e "s#href=\"../eval/results/\"#href=\"$PUBLIC_URL/tree/main/eval/results\"#" "$OUT/submission/RESULTS_EXPLAINED.html"
+rm -f "$OUT/submission/RESULTS_EXPLAINED.html.bak"
+# the GitHub Pages front page opens the plain-words results page
+cat > "$OUT/index.html" <<'HTML'
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>RTL Debug Agent</title>
+<meta http-equiv="refresh" content="0; url=submission/RESULTS_EXPLAINED.html"></head>
+<body><p><a href="submission/RESULTS_EXPLAINED.html">RTL Debug Agent: the results, in plain words</a></p></body></html>
+HTML
+# GitHub Pages serves the dashboards as web pages; .nojekyll serves every file as it is
+touch "$OUT/.nojekyll"
 if [ ! -f "$OUT/LICENSE" ]; then
   cat > "$OUT/LICENSE" <<EOF
 MIT License

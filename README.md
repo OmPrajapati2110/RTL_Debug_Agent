@@ -25,7 +25,7 @@ it in three commands with no API key, and lists where every result is.
 
 | I want to... | Open |
 |---|---|
-| Understand the results without jargon | [`submission/RESULTS_EXPLAINED.html`](submission/RESULTS_EXPLAINED.html) (open it in a browser) |
+| Understand the results without jargon | [`submission/RESULTS_EXPLAINED.html`](submission/RESULTS_EXPLAINED.html) (open it in a browser), or online: https://omprajapati2110.github.io/RTL_Debug_Agent/submission/RESULTS_EXPLAINED.html |
 | Read the final report | [`submission/RTL_Debug_Agent_IEEE_Report.pdf`](submission/RTL_Debug_Agent_IEEE_Report.pdf) (IEEE format; LaTeX source in [`report/`](report/)) |
 | Run it | `bash scripts/setup_app.sh`, then `bash scripts/start_app.sh`, then choose **Replay** in the app (no key needed) |
 | See every number | the dashboards in [`submission/`](submission/), or the app's **Results** tab |

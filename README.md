@@ -29,7 +29,7 @@ it in three commands with no API key, and lists where every result is.
 | Read the final report | [`submission/RTL_Debug_Agent_IEEE_Report.pdf`](submission/RTL_Debug_Agent_IEEE_Report.pdf) (IEEE format; LaTeX source in [`report/`](report/)) |
 | Run it | `bash scripts/setup_app.sh`, then `bash scripts/start_app.sh`, then choose **Replay** in the app (no key needed) |
 | See every number | the dashboards in [`submission/`](submission/), or the app's **Results** tab |
-| Watch the video | https://youtu.be/n9J0HkM833M |
+| Watch the video | https://youtu.be/MjIjt-1Dpb0 |
 
 ---
 
@@ -60,13 +60,14 @@ After grading, I made the project harder and closer to real design verification:
   - Approve / Deny on a diff
   - a built-in waveform viewer for every simulation, every formal counterexample and the reference check before and after the fix, plus "Open in Surfer"
   - Code, Checks and Results tabs
+  - beside every proof result, what it covers: the assertions proven, the assumptions they rest on, and what they leave unchecked (the properties file's own `NOT CHECKED:` notes), so PROVEN is never read as "correct"; simulation passes are labelled as evidence for the inputs tried, not proof
   - a calm light and dark theme shared with every results page (`rtl_agent/ui/static/theme.css`): no pure white or black, softened text contrast, and a faint engineering dot grid; it follows the computer's setting, and the moon button switches it
 - **A DV hard tier of 8 escaped bugs.** The unit testbench passes on the buggy design.
 - **NVIDIA's own CVDP debugging problems**, graded by NVIDIA's harnesses.
 - **A local-model mode.** The RTL never leaves the machine.
 
 ```bash
-bash scripts/setup_app.sh      # once: Python env, checks, 49 offline tests
+bash scripts/setup_app.sh      # once: Python env, checks, 56 offline tests
 bash scripts/start_app.sh      # opens http://127.0.0.1:8765
 ```
 
@@ -178,7 +179,7 @@ python cases/check_cases.py              # 48 cases: every bug is real; d01-d08 
 
 | Added | What it does | Where |
 |---|---|---|
-| **Formal verification** | `run_formal` proves the design against the engineer's properties (`formal/*_props.sv`, read-only) for every input sequence with SymbiYosys + Z3; a failure comes with the failing assertion and a step-by-step counterexample | `rtl_agent/verify.py`, `rtl_agent/mcp_server.py` |
+| **Formal verification** | `run_formal` checks the design against the engineer's properties (`formal/*_props.sv`, read-only) with SymbiYosys + Z3. PROVEN means every assertion holds for every input sequence the file's assumptions allow (k-induction, no time limit), and nothing more: the app lists the assertions, the assumptions and the NOT CHECKED notes beside each result; a failure comes with the failing assertion and a step-by-step counterexample | `rtl_agent/verify.py`, `rtl_agent/mcp_server.py` |
 | **Waveform reading** | `read_waveform` dumps a VCD without touching the testbench and returns a cycle-by-cycle table, so the agent sees *when* the design goes wrong | same |
 | **Agent-written regression tests** | `add_regression_test` saves the agent's own testbench under `agent_tests/` and runs it on the original and the fixed design: valid only if it FAILS before and PASSES after | same |
 | **Agent v3** | v2 + the three tools; where properties exist it may report "fixed" only after simulation passes **and** the proof says PROVEN | `rtl_agent/agent.py` |
@@ -201,7 +202,7 @@ All four systems, 40 cases × 3 tries each (480 tries), OpenAI GPT-6 Luna (`gpt-
 | Agent v2 (verify guard) | 117/120 | 97.5% | 97.5% | 100% | 0 | $0.0012 | 6.5 s |
 | Agent v3 (+ formal, waveforms) | 120/120 | 100% | 100% | 100% | 0 | $0.0018 | 8.7 s |
 
-The whole evaluation cost $0.53. Failure analysis found that the hidden test for case c26 (a valid/ready register) also compared the data output while it was marked not valid; the 7 c26 tries graded as failures (baseline 3, v1 1, v2 3) are correct fixes under the valid/ready rule. The results above are reported as graded. The first-version results with NVIDIA Nemotron 3 Nano 4B (local, 23 cases × 2 tries: baseline 54%, agent v1 76%) are kept in `eval/results/baseline_k2` and `agent_v1_k2` and shown in the dashboard's model comparison.
+The whole evaluation cost $0.53. Failure analysis found that the hidden test for case c26 (a valid/ready register) also compared the data output while it was marked not valid; the 7 c26 tries graded as failures (baseline 3, v1 1, v2 3) are correct fixes under the valid/ready rule. The results above are reported as graded. [`docs/C26_CHECKER_CORRECTION.md`](docs/C26_CHECKER_CORRECTION.md) puts one original failure, the written specification and the corrected check side by side, re-grades every recorded c26 design (baseline 104 → 107, v1 118 → 119, v2 117 → 120), and shows six wrong circuits the corrected check still rejects, two of them PROVEN by c26's own properties (`python -m eval.c26_recheck` rebuilds it). The first-version results with NVIDIA Nemotron 3 Nano 4B (local, 23 cases × 2 tries: baseline 54%, agent v1 76%) are kept in `eval/results/baseline_k2` and `agent_v1_k2` and shown in the dashboard's model comparison.
 
 ### Reproducing the final run
 
@@ -276,7 +277,7 @@ Every run writes `runs/<run_id>/trace.jsonl` (all events), `state.json` (checkpo
 python -m pytest -q
 ```
 
-There are 49 tests. They cover the MCP server policy (testbench writes refused, invalid approval tokens refused, path escape blocked, `$system` in a design refused), argument validation, the step limit, denied approval, crash-and-resume without repeating a write, the v2 verification guard, the memory rule, injection screening, and the OpenAI/Anthropic adapters (against fake clients). The December tests (`tests/test_upgrade_dec.py`) cover the escaped-bug cases and hidden-test masks, the reproduce-first guards, waveform capture and counterexample markers, the web app's approval handshake and event stream, the refusal when "fixed" is claimed but nothing was ever written, and the strengthened d02/h06 properties (they must reject the wrong fixes that escaped the old ones). `tests/test_theme.py` checks that the web app and every results page share one color theme and use no undefined color.
+There are 56 tests. They cover the MCP server policy (testbench writes refused, invalid approval tokens refused, path escape blocked, `$system` in a design refused), argument validation, the step limit, denied approval, crash-and-resume without repeating a write, the v2 verification guard, the memory rule, injection screening, and the OpenAI/Anthropic adapters (against fake clients). The December tests (`tests/test_upgrade_dec.py`) cover the escaped-bug cases and hidden-test masks, the reproduce-first guards, waveform capture and counterexample markers, the web app's approval handshake and event stream, the refusal when "fixed" is claimed but nothing was ever written, and the strengthened d02/h06 properties (they must reject the wrong fixes that escaped the old ones). `tests/test_theme.py` checks that the web app and every results page share one color theme and use no undefined color. `tests/test_c26_correction.py` checks the c26 re-check: the corrected hidden test differs from the original only by the data mask, every recorded c26 design is rebuilt from its trace, the corrected test passes the graded failures and rejects every wrong circuit, the re-graded scores equal Table II's numbers in parentheses, and the c26 NOT CHECKED notes are true (the properties prove the two wrong designs they say they miss), and that a PROVEN result states its assertions, assumptions and gaps.
 
 ## Run the evaluation
 
@@ -309,7 +310,7 @@ The final results in `eval/results/final_*_gpt-6-luna_k3` were produced with Ope
 
 **1. No model at all.** These run in under a minute and cost nothing:
 
-- `python -m pytest -q` runs the 49 offline tests: tools, safety rules, approval, crash recovery, memory, and the full agent loop with fixed model replies.
+- `python -m pytest -q` runs the 56 offline tests: tools, safety rules, approval, crash recovery, memory, and the full agent loop with fixed model replies.
 - `python -m eval.run_eval --system agent_v1 --provider oracle --k 1` runs the whole harness and grader with a SIMULATED stand-in model.
 - The saved evaluation is in the repository: every trial's PASS/FAIL, cost and time in `eval/results/<tag>/trials.jsonl`, and every model call and tool call in `eval/results/<tag>/runs/<run_id>/trace.jsonl`.
 
@@ -443,7 +444,7 @@ The libraries I used are the official [MCP Python SDK](https://github.com/modelc
 * `rtl_agent/` (all files)
 * `cases/build_cases.py`, `cases/cases_extra.py`, `cases/props_existing.py` (40 cases, formal properties, the hidden-testbench generator)
 * `eval/` (harness, grader, metrics)
-* `tests/` (49 offline tests)
+* `tests/` (56 offline tests)
 * `rtl_agent/ui/` (the web app), `cases/cases_dv.py` (the DV hard tier), `eval/cvdp.py` (NVIDIA CVDP import and grading), `scripts/export_harness2.py`
 
 `tests/test_agent.py` exercises each control feature directly. The `oracle` and `tamper` runs show that the grader passes correct behaviour and catches testbench tampering.
@@ -453,9 +454,9 @@ The libraries I used are the official [MCP Python SDK](https://github.com/modelc
 ## Verification note (syllabus)
 
 * **Models used:** OpenAI GPT-6 Luna (`gpt-6-luna`) is the agent's and the baseline's model in the final evaluation (December 2, 2026, 480 tries). NVIDIA Nemotron 3 Nano 4B (`nvidia/nemotron-3-nano-4b`), run locally in LM Studio, was the model in the first-version evaluation (November 8). Claude (Anthropic, Claude Opus 5.5) was used as a coding assistant to help write the code, test cases and documentation, which the syllabus AI-use policy allows with disclosure. I reviewed, ran and tested all of it.
-* **How I tested the work:** 49 offline pytest tests with fixed model replies, including an end-to-end run through the LM Studio path against a fake local server; every case's golden design passes and every buggy design fails both testbenches (`python cases/build_cases.py` regenerates them); harness self-checks with simulated oracle and tamper models; and the full evaluation with the real model (results in `eval/results/`).
+* **How I tested the work:** 56 offline pytest tests with fixed model replies, including an end-to-end run through the LM Studio path against a fake local server; every case's golden design passes and every buggy design fails both testbenches (`python cases/build_cases.py` regenerates them); harness self-checks with simulated oracle and tamper models; and the full evaluation with the real model (results in `eval/results/`).
 * **Known failure or limitation:** in v1 the agent sometimes wrote a change it couldn't verify (c12: simulator down) or reported `fixed` without a passing re-run (c05, h04). v2 adds a guard in the loop for this. With the small local model, 6 of 46 agent trials also exceeded the 600 s budget because of long hidden reasoning (`docs/FAILURE_ANALYSIS.md`). In the final run, the hidden test for case c26 turned out to be stricter than the valid/ready protocol (it checked the data output while it was marked not valid), so 7 correct fixes were graded as failures; the grader needs checking too.
 
 ## Video
 
-YouTube (unlisted): https://youtu.be/n9J0HkM833M
+YouTube (unlisted): https://youtu.be/MjIjt-1Dpb0

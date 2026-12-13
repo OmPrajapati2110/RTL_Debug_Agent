@@ -184,7 +184,16 @@ def page(d: dict) -> str:
 
     c12 = (bc["baseline"]["c12_comparator_tool_down"], bc["agent_v1"]["c12_comparator_tool_down"],
            bc["agent_v2"]["c12_comparator_tool_down"])
-    c26 = (bc["baseline"]["c26_valid_ready"], bc["agent_v1"]["c26_valid_ready"], bc["agent_v2"]["c26_valid_ready"])
+    # c26: correct fixes the original secret test graded as failures, per system, from the re-check (eval/c26_recheck.py)
+    rc_path = ROOT / "eval" / "c26_correction" / "recheck.json"
+    if not rc_path.exists():
+        raise SystemExit("run python -m eval.c26_recheck first")
+    rc = json.loads(rc_path.read_text())
+    regraded = [t for dz in rc["designs"] if not dz["v"]["original"]["ok"] and dz["v"]["corrected"]["ok"] for t in dz["tries"]]
+    c26 = tuple(sum(t["system"] == name for t in regraded) for name in ("Baseline (1 call)", "Agent v1", "Agent v2 (guard)"))
+    assert all(not w["v"]["corrected"]["ok"] for w in rc["wrong"])
+    assert c26 == tuple(3 - bc[sysname]["c26_valid_ready"] for sysname in ("baseline", "agent_v1", "agent_v2")), c26
+    rc_proven = sum(w["v"]["formal"] == "PROVEN" for w in rc["wrong"])
     changed = sum(bc["agent_v1"][c] != bc["agent_v2"][c] for c in bc["agent_v1"])
     # the note under the honesty chart says every wrong claim of the one-shot AI on the main set was c26; check it
     base_wrong = [t["case"] for t in trials(f"final_baseline_{LUNA}") if t["status"] == "fixed" and t.get("hidden_ok") is False]
@@ -197,7 +206,7 @@ def page(d: dict) -> str:
              ("DASHBOARD_first_version.html", "First version (Nov. 8)", "The first agent, with a small free model on a laptop."),
              ("RTL_Debug_Agent_IEEE_Report.pdf", "The report (PDF)", "IEEE format, 4 pages plus references."),
              ("RTL_Debug_Agent_Final_Presentation.pptx", "The slides", "The presentation deck."),
-             ("https://youtu.be/n9J0HkM833M", "The video", "The 3-minute presentation on YouTube."),
+             ("https://youtu.be/MjIjt-1Dpb0", "The video", "The project video on YouTube."),
              ("../START_HERE.md", "How to run it yourself", "Five minutes, no AI account needed."),
              ("../eval/results/", "Raw data and example traces", "Every try, and every AI message and tool call.")]
     link_html = "".join(f'<a class="card" href="{E(h)}"><b>{E(t)}</b><span>{E(s)}</span></a>' for h, t, s in links)
@@ -209,7 +218,8 @@ def page(d: dict) -> str:
         n_held=d["n_held"], n_cvdp=d["n_cvdp"],
         b_rec=M["baseline"]["recovered"], a_rec=M["agent_v3"]["recovered"], n_int=M["agent_v3"]["interrupted"],
         c11b=bc["baseline"]["c11_majority_flaky_tool"], c14b=bc["baseline"]["c14_johnson_interrupt"],
-        c12=c12, c26=c26, main_c26=len(base_wrong), changed=changed, unchanged=len(bc["agent_v1"]) - changed,
+        c12=c12, c26=c26, rc_fixed=len(regraded), rc_wrong=len(rc["wrong"]), rc_proven=rc_proven,
+        main_c26=len(base_wrong), changed=changed, unchanged=len(bc["agent_v1"]) - changed,
         dev1=pct(M["agent_v1"]["dev_hat"], 1), dev2=pct(M["agent_v2"]["dev_hat"], 1),
         cost_b=M["baseline"]["cost_mean"], cost_a=M["agent_v3"]["cost_mean"],
         t_b=M["baseline"]["time_mean"], t_a=M["agent_v3"]["time_mean"],
@@ -433,11 +443,16 @@ success on a bad fix.</p>
   <div class="lesson"><h3>A passing test is not proof</h3>
     <p>On the scoreboard bug, the agent's fix passed the circuit's own test but broke a rule the test never checks.</p>
     <p class="fix">Change (v3): where the engineer has written rules, the agent may say "fixed" only after a mathematical
-    proof says they hold for every possible input.</p></div>
+    proof says those rules hold for every input the rules allow. A proof covers those rules and nothing more, so the app
+    lists them, with what they assume and what they leave unchecked.</p></div>
   <div class="lesson"><h3>The grader can be wrong too</h3>
-    <p>On one case (a valid/ready handshake) the secret test also checked data while it was marked "not valid". So
-    {c26[0]} + {c26[1]} + {c26[2]} correct fixes from the one-shot AI, v1 and v2 were graded as failures.</p>
-    <p class="fix">They are still reported as graded. Later secret tests check outputs only while they mean something.</p></div>
+    <p>On one case (a valid/ready handshake) the secret test also checked the data while it was marked "not valid",
+    which the written rules leave free. So {c26[0]} + {c26[1]} + {c26[2]} correct fixes from the one-shot AI, v1 and v2
+    were graded as failures ({rc_fixed} in all our runs).</p>
+    <p class="fix">They are still reported as graded. A corrected copy of that test checks the data only while it is
+    valid: it passes those {rc_fixed} fixes and still fails all {rc_wrong} wrong circuits we tried, {rc_proven} of which
+    even pass the proof. <a href="../docs/C26_CHECKER_CORRECTION.md">The failure, the written rule and the corrected test
+    side by side, with both scores.</a> Later secret tests check outputs only while they mean something.</p></div>
   <div class="lesson"><h3>Small models found holes in the proofs</h3>
     <p>A few wrong fixes from small models passed the proof on two cases; only the secret test caught them.</p>
     <p class="fix">Both sets of rules were made stricter. Every recorded correct fix still passes, and every recorded wrong
@@ -453,7 +468,8 @@ success on a bad fix.</p>
   <dt>Testbench</dt><dd>A program that feeds the design inputs and checks its outputs.</dd>
   <dt>Simulator</dt><dd>Software that runs the design on a computer, clock tick by clock tick.</dd>
   <dt>Secret (hidden) test</dt><dd>A random test against a known-good copy of the design. Only the grader sees it.</dd>
-  <dt>Proof (formal verification)</dt><dd>A solver checks the engineer's rules for every possible input, not just the tested ones.</dd>
+  <dt>Proof (formal verification)</dt><dd>A solver checks the engineer's rules for every input sequence the rules allow,
+  not just the tested ones. It proves those rules and nothing more; a test pass (simulation) covers only the inputs tried.</dd>
   <dt>Try</dt><dd>One attempt at a problem. Each problem got 3.</dd>
   <dt>Solved at least once (pass@3)</dt><dd>Share of problems solved in at least one of 3 tries: can it do it?</dd>
   <dt>Solved every time (pass^3)</dt><dd>Share of problems solved in all 3 tries: can you rely on it?</dd>

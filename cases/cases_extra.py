@@ -447,6 +447,9 @@ module pipe_reg_props (input clk, input rst, input in_valid, input [7:0] in_data
         assert (out_valid);                                                 // stalled data is not lost
         assert (out_data == pd);                                            // and stays stable
     end
+    // NOT CHECKED: that a taken beat leaves, so a register that repeats one beat forever still proves
+    // NOT CHECKED: that a full register accepts a new beat while its old one leaves (full throughput)
+    // NOT CHECKED: out_data while out_valid = 0 (no beat is on the output then)
 endmodule
 """)
 

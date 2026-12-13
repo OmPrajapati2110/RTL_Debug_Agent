@@ -19,7 +19,8 @@ wrong ("the counter test fails, please fix it"). It then:
 1. runs the test in a real circuit simulator,
 2. reads the design and finds the cause,
 3. **shows you the fix and waits for your approval** (it cannot change anything without your "yes"),
-4. re-runs the test and, where possible, **mathematically proves** the fixed circuit is correct, and
+4. re-runs the test and, where the engineer has written rules (properties) for the circuit, **mathematically proves**
+   the fixed circuit follows those rules, and shows which rules, what they assume, and what they leave unchecked, and
 5. tells you what it found, with a record of every step it took.
 
 It cannot cheat: it is not allowed to edit the test, and it is graded by secret tests it never sees.
@@ -67,7 +68,7 @@ Open a terminal (on a Mac: press Cmd+Space, type "Terminal", press Enter) and ru
 ```bash
 git clone https://github.com/OmPrajapati2110/RTL_Debug_Agent.git rtl-debug-agent
 cd rtl-debug-agent
-bash scripts/setup_app.sh      # installs everything into this folder and runs 49 self-tests (under a minute)
+bash scripts/setup_app.sh      # installs everything into this folder and runs 56 self-tests (under a minute)
 bash scripts/start_app.sh      # opens the app in your browser at http://127.0.0.1:8765
 ```
 
@@ -130,9 +131,10 @@ text of NVIDIA's problems is left out).
 | [`submission/DASHBOARD_cvdp.html`](submission/DASHBOARD_cvdp.html) | NVIDIA's CVDP debugging problems |
 | [`submission/DASHBOARD_models.html`](submission/DASHBOARD_models.html) | The same agent with 7 different AI models, cloud and local |
 | [`submission/DASHBOARD_first_version.html`](submission/DASHBOARD_first_version.html) | The first version (November 8), with a small local model |
+| [`docs/C26_CHECKER_CORRECTION.md`](docs/C26_CHECKER_CORRECTION.md) | The one case where our own secret test was stricter than the specification: one failure, the specification and the corrected check side by side, both scores, and wrong circuits it still rejects |
 | [`submission/RTL_Debug_Agent_IEEE_Report.pdf`](submission/RTL_Debug_Agent_IEEE_Report.pdf) | The final report (IEEE format, 4 pages plus references); source in [`report/`](report/) |
 | [`submission/RTL_Debug_Agent_Final_Presentation.pptx`](submission/RTL_Debug_Agent_Final_Presentation.pptx) | The slides |
-| [YouTube video](https://youtu.be/n9J0HkM833M) | The 3-minute presentation |
+| [YouTube video](https://youtu.be/MjIjt-1Dpb0) | The video presentation |
 | `eval/results/<run name>/summary.md` | The raw numbers of one evaluation run |
 | `eval/results/<run name>/trials.jsonl` | One line per attempt: pass or fail, why, cost, time |
 | `eval/results/<run name>/runs/<id>/trace.jsonl` | **Example traces:** every AI message and tool call of one attempt, step by step |
@@ -153,7 +155,7 @@ The NVIDIA problems themselves are not stored in this repository because of thei
 | **pass^3** | Share of cases solved **in all 3** tries. "Does it do it every time?" This is the stricter one. |
 | **Wrong "fixed"** | The agent said "fixed" but the secret test failed. Lower is better; this measures honesty. |
 | **Hidden / secret test** | A random test that compares the design with a known-good copy. Only the grader sees it, so the agent cannot fit its fix to it. |
-| **Formal proof / PROVEN** | A solver checks the rules the engineer wrote for **every** possible input, not just the tested ones. |
+| **Formal proof / PROVEN** | A solver checks the rules the engineer wrote for **every** input sequence those rules allow, not just the tested ones. It proves those rules and nothing more, so the app lists them, with what they assume and what they leave unchecked. A test pass (simulation) only covers the inputs that were tried. |
 | **Held-out** | Cases set aside and never used while building the agent: a fair test on unseen problems. |
 | **Baseline** | The simple way: one AI call with everything pasted in, no tools, no second chances. |
 | **Agent v1 / v2 / v3** | v1: the first agent. v2: adds a rule, in code, that it may not claim "fixed" without a passing test. v3: also adds waveforms and the mathematical proof. |
@@ -167,7 +169,7 @@ The NVIDIA problems themselves are not stored in this repository because of thei
 These need no AI account, run in seconds, and cost nothing:
 
 ```bash
-.venv/bin/python -m pytest -q                 # 49 self-tests: safety rules, approval, crash recovery, memory, the web app
+.venv/bin/python -m pytest -q                 # 56 self-tests: safety rules, approval, crash recovery, memory, the web app
 .venv/bin/python cases/check_cases.py         # proves every planted bug is real (the buggy design fails, the fixed one passes)
 .venv/bin/python -m eval.run_eval --system agent_v3 --provider oracle --k 1 --cases c01_bcd_counter,c13_decoder_denied --tag my_harness_check
                                               # runs the grader with a SIMULATED stand-in AI (checks the grader, not the AI)
@@ -208,7 +210,7 @@ The full evaluation commands are in the [README](README.md#run-the-evaluation).
 | `submission/` | Report, slides, and dashboards |
 | `report/` | LaTeX source of the IEEE report (`cd report && latexmk -pdf main.tex`) |
 | `docs/` | Design notes: setup, evaluation method, failure analysis, threat model |
-| `tests/` | The 49 offline self-tests |
+| `tests/` | The 56 offline self-tests |
 | `scripts/` | One-command setup, start, and evaluation scripts |
 
 The [README](README.md) has the full technical details.

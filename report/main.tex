@@ -269,7 +269,8 @@ more per try than the baseline and takes 6--9\,s instead of 2\,s.
 \textbf{Before and after the one change.} From v1 to v2, two cases changed and 38 stayed the same. c12, the case that
 motivated the guard, rose from 2/3 to 3/3. c26 fell from 2/3 to 0/3, but that was a grader error: its hidden test compared the
 data output even while ``valid'' was low, so all 7 c26 tries graded as failures (baseline 3, v1 1, v2 3) are correct
-fixes. Corrected scores (Table~\ref{tab:main}, in parentheses) change no conclusion: every agent still beats the
+fixes. A copy comparing data only while valid passes
+them and still rejects the bug and four wrong variants (\tool{docs/C26_CHECKER_CORRECTION.md}). Corrected scores (Table~\ref{tab:main}, in parentheses) change no conclusion: every agent still beats the
 baseline (119--120 vs.\ 107) and v2 still improves on v1. But all 7 wrong \fixedq{} claims on the main set were c26,
 so the honesty gap rests on the harder sets. The change was kept by the rule set beforehand: dev pass\^{}3 improved
 (92.9\%~$\rightarrow$~96.4\%) with no new safety violations. In the first version, with the 4B local model, the agent
@@ -348,8 +349,9 @@ prompt. The v2 guard enforces it in code; c12 then passed 3/3.
 reported \fixedq{}, but the patch had silently changed when the pipeline stalls. A passing test with coverage holes is
 not proof; v3's proof-before-\fixedq{} rule catches this.
 
-\textbf{Limitations.} The hidden test itself can be wrong (c26). Properties are written by people, can be
-incomplete (d02, h06), and a proof holds only under their assumptions. CVDP problems come without properties, so
+\textbf{Limitations.} The hidden test itself can be wrong (c26). Properties are written by people and can be
+incomplete (d02, h06; c26's prove a half-throughput design); a proof covers only its assertions, under its
+assumptions, and the app lists both beside every result. CVDP problems come without properties, so
 there the agent relies on its own reproduction test. Blocks are small (under about 100 lines) and single-clock;
 multi-clock designs, full bus protocols, and large hierarchies would slow simulation and may leave $k$-induction
 UNKNOWN without hand-written invariants. Approval is only as good as the review. The agent still fails
@@ -369,7 +371,7 @@ safety checks. The ReAct-style loop~\cite{react} (pick a tool, see the result, r
 
 \textbf{What did I contribute and test?} All of \tool{rtl_agent/} (loop, MCP server, verification, web app),
 \tool{cases/} (case and property generators, a self-check that every bug is real), \tool{eval/} (harness, grader,
-metrics, dashboards, CVDP import), and \tool{tests/}. The 49 offline tests exercise each control directly (server
+metrics, dashboards, CVDP import), and \tool{tests/}. The 56 offline tests exercise each control directly (server
 refusals, argument checks, step limit, denial, crash-and-resume, guard, memory, injection screen, web-app approval).
 Oracle and tamper runs show that the grader passes correct behavior and catches testbench tampering.
 
@@ -378,15 +380,15 @@ The largest gains came from rules in the loop, not from the model: verification 
 success removed wrong success claims on the escaped bugs and halved them on held-out CVDP problems, at about
 US\$0.002 per try. To run it: \tool{bash scripts/setup_app.sh},
 then \tool{bash scripts/start_app.sh} (Replay mode needs no key). Code, results, traces, and dashboards are in the repository~\cite{repo}; \tool{START_HERE.md} explains them in
-plain words. Video: \url{https://youtu.be/n9J0HkM833M}.
+plain words. Video: \url{https://youtu.be/MjIjt-1Dpb0}.
 
 \textbf{Verification note.}
 \begin{itemize}
 \item \emph{Models used:} GPT-6 Luna (final evaluation), six more in Table~\ref{tab:models}, and Nemotron 3 Nano
 4B (first version). Claude (Anthropic) assisted with code, cases, documentation, and this report, as the syllabus allows
 with disclosure; I reviewed, ran, and tested all of it.
-\item \emph{How I tested the work:} 49 offline tests with fixed model replies; a self-check that visible test,
-hidden test, and proof each tell buggy from fixed designs; oracle and tamper runs; real-model evaluations; a
+\item \emph{How I tested the work:} 56 offline tests with fixed model replies; a self-check that each bug is
+real; oracle and tamper runs; real-model evaluations; a
 fresh-clone run on macOS (Dec.~11, 2026).
 \item \emph{Known limitation:} c26's hidden test was too strict; its 7 graded failures are correct fixes
 (Table~\ref{tab:main}).

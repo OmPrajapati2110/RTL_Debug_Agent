@@ -219,3 +219,17 @@ table.rt { width: 100%; border-collapse: collapse; margin: 6px 0 18px; font-size
   .side, .timeline, .inspector { min-height: 60vh; }
   .top { flex-wrap: wrap; height: auto; padding: 8px 16px; }
 }
+
+/* what a proof covers: assertions, assumptions, gaps (beside every proof result) */
+details.scopebox { width: 100%; margin-top: 4px; }
+details.scopebox summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+.scope { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-top: 6px; background: var(--card-2); font-size: 12.5px; }
+.scope.wide { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 4px 16px; }
+.scope.wide .scope-h { grid-column: 1 / -1; }
+.scope-h { font: 11.5px var(--mono); color: var(--muted); }
+.scope h5 { margin: 8px 0 3px; font-size: 12px; font-weight: 600; }
+.scope ul { margin: 0; padding-left: 18px; }
+.scope li { margin: 2px 0; }
+.scope code { font: 11.5px var(--mono); color: var(--muted); }
+.scope-title { margin: 16px 0 4px; font-size: 14px; }
+.scope-note { margin: 0 0 4px; font-size: 12px; }

@@ -176,6 +176,13 @@ def _unwrap(text: str) -> str:
     return text.strip()
 
 
+def _scope(ws: Path) -> list[dict]:
+    """What a proof of this workspace covers: its assertions, assumptions and NOT CHECKED notes."""
+    from rtl_agent.props_info import describe
+    d = ws / "formal"
+    return [describe(p) for p in sorted(d.glob("*.sv"))] if d.exists() else []
+
+
 def _ui_event(run: UIRun, e: dict) -> dict | None:
     kind = e["event"]
     if kind == "session_start":
@@ -213,7 +220,7 @@ def _ui_event(run: UIRun, e: dict) -> dict | None:
         elif name == "run_formal" and isinstance(res, dict):
             fa = res.get("failed_assertions") or []
             ev.update(result=res.get("result"), assertion=fa[0]["assertion"] if fa else "",
-                      output=res.get("output", ""),
+                      output=res.get("output", ""), scope=_scope(run.ws),
                       wave=run.next_wave("cex") if res.get("result") == "FAILED" else None)
         elif name == "add_regression_test" and isinstance(res, dict):
             ev.update(result="valid" if res.get("valid_regression_test") else "not yet valid",
@@ -476,6 +483,7 @@ def _run_checks(run: UIRun) -> dict:
                 res.update(before=okb, before_wave="hidden_before.vcd" if vb.exists() else None,
                            before_mismatches=int(m.group(1)) if m else 0)
     res["formal"] = formal_check(run.ws)
+    res["formal_scope"] = _scope(run.ws)
     run.checks = res
     return res
 

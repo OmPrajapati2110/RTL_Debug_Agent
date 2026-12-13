@@ -59,6 +59,7 @@ PUBLIC_URL="${PUBLIC_URL:-https://github.com/OmPrajapati2110/RTL_Debug_Agent}"
 grep -rl --include='*.md' "$COURSE_URL" "$OUT" | while read -r f; do sed -i.bak "s#$COURSE_URL#$PUBLIC_URL#g" "$f" && rm -f "$f.bak"; done
 # on GitHub Pages a link to a Markdown file or a folder does not open: send those two to the repository page
 sed -i.bak -e "s#href=\"../START_HERE.md\"#href=\"$PUBLIC_URL/blob/main/START_HERE.md\"#" \
+  -e "s#href=\"../docs/C26_CHECKER_CORRECTION.md\"#href=\"$PUBLIC_URL/blob/main/docs/C26_CHECKER_CORRECTION.md\"#" \
   -e "s#href=\"../eval/results/\"#href=\"$PUBLIC_URL/tree/main/eval/results\"#" "$OUT/submission/RESULTS_EXPLAINED.html"
 rm -f "$OUT/submission/RESULTS_EXPLAINED.html.bak"
 # the GitHub Pages front page opens the plain-words results page

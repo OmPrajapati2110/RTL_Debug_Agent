@@ -172,13 +172,18 @@ const HANDLERS = {
     let body = `${name}`;
     if (ev.name === "read_file") body += `<button class="link" data-file="${esc(ev.result)}">${esc(ev.result)}</button>`;
     else if (ev.name === "run_simulation") body += `<span class="arg">${esc(ev.args.testbench || "")}</span><span class="pill ${PILL[ev.result] || "warn"}">${esc(ev.result)}</span>`;
-    else if (ev.name === "run_formal") body += `<span class="pill ${PILL[ev.result] || "warn"}">${esc(ev.result)}</span>${ev.result === "PROVEN" ? `<span class="muted">holds for every input sequence</span>` : ""}`;
+    else if (ev.name === "run_formal") body += `<span class="pill ${PILL[ev.result] || "warn"}">${esc(ev.result)}</span>${ev.result === "PROVEN" ? `<span class="muted">${esc(scopeLine(ev.scope))}</span>` : ""}`;
     else if (ev.name === "add_regression_test") body += `<span class="arg">${esc(ev.path)}</span><span class="muted">original</span><span class="pill ${PILL[ev.before] || "warn"}">${esc(ev.before)}</span><span class="muted">→ now</span><span class="pill ${PILL[ev.after] || "warn"}">${esc(ev.after)}</span>`;
     else if (ev.name === "read_waveform") body += `<span class="arg">${esc(ev.args.testbench || "")}</span><span class="pill info">cycle table</span>`;
     else body += `<span class="pill ${PILL[ev.result] || "info"}">${esc(ev.result || "ok")}</span>`;
     if (ev.wave) body += `<button class="link" data-wave="${esc(ev.wave)}">${ev.name === "run_formal" ? "▶ counterexample waveform" : "▶ waveform"}</button>`;
     r.innerHTML = body;
     if (ev.assertion) r.append(el("div", "assert", esc(ev.assertion)));
+    if (ev.name === "run_formal" && (ev.scope || []).length) {   // a proof result always comes with what it covers
+      const box = el("details", "scopebox", `<summary>what was proven, what was assumed, what is not checked</summary>${scopeHTML(ev.scope)}`);
+      box.open = ev.result === "PROVEN";
+      r.append(box);
+    }
     if (ev.name === "run_simulation" && ev.result === "FAILED" && ev.output) r.append(el("div", "out", esc(ev.output.slice(0, 400))));
     host.append(r);
     r.querySelectorAll("[data-wave]").forEach((b) => b.onclick = () => showWave(b.dataset.wave));
@@ -401,6 +406,28 @@ async function openSurfer() {
   catch (e) { $("#wavecap").innerHTML = `<span style="color:var(--red)">${esc(e.message)}</span>`; }
 }
 
+// ------------------------------------------------------------------ what a proof covers
+// PROVEN means: these assertions hold for every input sequence these assumptions allow. Nothing more, so the
+// assertions, the assumptions and the gaps are shown next to every proof result.
+function scopeLine(scope) {
+  if (!scope || !scope.length) return "";
+  const a = scope.reduce((n, s) => n + s.assertions.length, 0), u = scope.reduce((n, s) => n + s.assumptions.length, 0);
+  const seq = scope.some((s) => s.sequential);
+  return `${a} assertion${a === 1 ? "" : "s"} hold ` + (seq ? `at every cycle, under ${u} assumption${u === 1 ? "" : "s"}` : "for every input value");
+}
+
+function scopeHTML(scope, wide) {
+  const item = (a) => `<li>${a.text ? `${esc(a.text)} ` : ""}<code>${a.when ? `if (${esc(a.when)}) ` : ""}${esc(a.expr)}</code></li>`;
+  return (scope || []).map((s) => `<div class="scope${wide ? " wide" : ""}">
+    <div class="scope-h">${esc(s.file)} · ${esc(s.method)}</div>
+    <div><h5>Proven · ${s.assertions.length} assertion${s.assertions.length === 1 ? "" : "s"}</h5><ul>${s.assertions.map(item).join("")}</ul></div>
+    <div><h5>Assumed</h5><ul>${s.assumptions.length ? s.assumptions.map(item).join("") : "<li>nothing: every input value is allowed</li>"}</ul></div>
+    <div><h5>Not checked</h5><ul>${s.not_checked.map((n) => `<li>${esc(n)}</li>`).join("")}
+      <li>anything the assertions do not state</li>${s.assumptions.length ? "<li>input sequences the assumptions rule out</li>" : ""}
+      <li>timing, synthesis and other modules: this checks one block's RTL</li></ul></div>
+  </div>`).join("");
+}
+
 // ------------------------------------------------------------------ checks and results
 async function runChecks() {
   const box = $("#checks");
@@ -409,16 +436,19 @@ async function runChecks() {
   const d = S.lastDone || {};
   const tile = (title, val, cls, p) => `<div class="tile"><h4>${title}</h4><div class="big ${cls}">${val}</div>${p ? `<p>${p}</p>` : ""}</div>`;
   box.innerHTML = `<div class="tiles">
-    ${tile("Hidden reference test (never shown to the agent)", r.hidden == null ? "n/a" : r.hidden ? "PASS" : "FAIL", r.hidden == null ? "na" : r.hidden ? "ok" : "bad",
-      (r.before != null ? `before the fix: <b style="color:var(${r.before ? "--green" : "--red"})">${r.before ? "PASS" : `FAIL · ${r.before_mismatches} mismatches`}</b><br>` : "")
+    ${tile("Reference check · simulation the agent never saw", r.hidden == null ? "n/a" : r.hidden ? "PASS" : "FAIL", r.hidden == null ? "na" : r.hidden ? "ok" : "bad",
+      `<span class="muted">random inputs against a reference model: evidence for the cycles it ran, not a proof</span><br>`
+      + (r.before != null ? `before the fix: <b style="color:var(${r.before ? "--green" : "--red"})">${r.before ? "PASS" : `FAIL · ${r.before_mismatches} mismatches`}</b><br>` : "")
       + (r.before_wave ? `<button class="link" id="hwb">▶ before</button> &nbsp; ` : "")
       + (r.hidden_wave ? `<button class="link" id="hw">▶ after: DUT vs reference</button>` : esc((r.detail || "").slice(0, 120))))}
-    ${tile("Formal proof of the final design", r.formal == null ? "n/a" : r.formal ? "PROVEN" : "NOT PROVEN", r.formal == null ? "na" : r.formal ? "ok" : "bad",
-      r.formal == null ? "no properties for this design" : "every input sequence, k-induction")}
+    ${tile("Formal proof · the engineer's properties", r.formal == null ? "n/a" : r.formal ? "PROVEN" : "NOT PROVEN", r.formal == null ? "na" : r.formal ? "ok" : "bad",
+      r.formal == null ? "no properties for this design: simulation is the only evidence" : `${esc(scopeLine(r.formal_scope))} · listed below`)}
     ${tile("Agent status", esc(d.status || "?"), d.status === "fixed" ? "ok" : "bad", `${d.steps || 0} steps · ${d.elapsed_s || 0}s`)}
     ${tile("Where the model ran", S.mode === "local" ? "LOCAL" : S.mode === "cloud" ? "CLOUD" : "REPLAY", S.mode === "local" ? "ok" : "na",
       S.mode === "local" ? "LM Studio on this Mac: the RTL never left the machine" : S.mode === "cloud" ? `OpenAI API · $${Number(d.cost_usd || 0).toFixed(4)}` : "recorded model decisions; tools ran live")}
-  </div>`;
+  </div>${(r.formal_scope || []).length ? `<h3 class="scope-title">What the proof covers</h3>
+    <p class="muted scope-note">A simulation pass shows the design worked on the inputs that were tried. A proof shows that
+    the assertions below hold for every input sequence the assumptions allow, and nothing more.</p>${scopeHTML(r.formal_scope, true)}` : ""}`;
   const hw = $("#hw"); if (hw) hw.onclick = () => showWave("hidden.vcd");
   const hwb = $("#hwb"); if (hwb) hwb.onclick = () => showWave("hidden_before.vcd");
   tab("checks");

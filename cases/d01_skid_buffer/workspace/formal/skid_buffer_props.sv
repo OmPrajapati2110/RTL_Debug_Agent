@@ -31,4 +31,6 @@ module skid_buffer_props (input clk, input rst, input in_valid, input [7:0] in_d
         if (pmoves && pfire && !pfull) assert (out_valid && out_data == pin);   // pass-through beat
         if (pmoves && pfull) assert (out_valid && out_data == f_parked);        // parked beat comes out next
     end
+    // NOT CHECKED: a sink that stalls one beat for 6 or more cycles in a row (ruled out by the assumption above)
+    // NOT CHECKED: out_data while out_valid = 0 (no beat is on the output then)
 endmodule

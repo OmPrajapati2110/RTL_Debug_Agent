@@ -202,8 +202,17 @@ def formal(rtl: list[str], props: Path, depth: int | None = None, timeout: int =
             return {"ok": True, "result": "UNKNOWN", "output": f"formal check exceeded {timeout}s"}
         log = r.stdout + r.stderr
         if "DONE (PASS" in log:
+            from .props_info import describe
+            scope = describe(props)
+            n = len(scope["assertions"])
+            where = (f"at every cycle, for every input sequence its {len(scope['assumptions'])} assume statement(s) "
+                     f"allow (k-induction, depth {depth}, no time limit)" if scope["sequential"]
+                     else "for every combination of input values")
             return {"ok": True, "result": "PROVEN",
-                    "output": f"all assertions in {props.name} hold for every input sequence (k-induction, depth {depth})"}
+                    "output": f"the {n} assertion(s) in {props.name} hold {where}; behaviour no assertion states is "
+                              "not checked",
+                    "assumptions": [a["text"] or a["expr"] for a in scope["assumptions"]],
+                    "not_checked": scope["not_checked"]}
         if "DONE (FAIL" not in log:
             err = [l for l in log.splitlines() if "ERROR" in l or "rror" in l][:6]
             return {"ok": True, "result": "UNKNOWN", "output": "\n".join(err) or log[-1500:]}

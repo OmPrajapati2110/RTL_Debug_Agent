@@ -1,0 +1,857 @@
+{
+ "designs": [
+  {
+   "sha": "63d43f000fa6db69ee7497f7703b06c3b4bfad4ecc09aa0266cfabbd659def6b",
+   "tries": [
+    {
+     "table": "Table II",
+     "system": "Baseline (1 call)",
+     "trial": 0,
+     "status": "fixed",
+     "run": "final_baseline_openai_gpt-6-luna_k3",
+     "formal_ok": true
+    },
+    {
+     "table": "Table II",
+     "system": "Baseline (1 call)",
+     "trial": 1,
+     "status": "fixed",
+     "run": "final_baseline_openai_gpt-6-luna_k3",
+     "formal_ok": true
+    },
+    {
+     "table": "Table II",
+     "system": "Baseline (1 call)",
+     "trial": 2,
+     "status": "fixed",
+     "run": "final_baseline_openai_gpt-6-luna_k3",
+     "formal_ok": true
+    },
+    {
+     "table": "Table IV",
+     "system": "GPT-6 Luna",
+     "trial": 0,
+     "status": "fixed",
+     "run": "final_agent_v3.1_openai_gpt-6-luna_k3",
+     "formal_ok": true
+    }
+   ],
+   "changed": [
+    "assign in_ready = !out_valid || out_ready",
+    "if (in_valid) out_data <= in_data"
+   ],
+   "v": {
+    "tb": "PASSED",
+    "formal": "PROVEN",
+    "original": {
+     "ok": false,
+     "mismatches": 957,
+     "first": [
+      "mismatch at iter 5: out_valid=0/0 out_data=76/e5 in_ready=1/1",
+      "mismatch at iter 14: out_valid=0/0 out_data=0d/78 in_ready=1/1",
+      "mismatch at iter 15: out_valid=0/0 out_data=0d/c6 in_ready=1/1"
+     ]
+    },
+    "corrected": {
+     "ok": true,
+     "mismatches": 0,
+     "first": []
+    }
+   }
+  },
+  {
+   "sha": "718efe569ffcc334b0e046ff3c8afc1f031bef4884a679eacc1177b2649d368d",
+   "tries": [
+    {
+     "table": "Table II",
+     "system": "Agent v1",
+     "trial": 0,
+     "status": "fixed",
+     "run": "final_agent_v1_openai_gpt-6-luna_k3",
+     "formal_ok": true
+    },
+    {
+     "table": "Table II",
+     "system": "Agent v2 (guard)",
+     "trial": 2,
+     "status": "fixed",
+     "run": "final_agent_v2_openai_gpt-6-luna_k3",
+     "formal_ok": true
+    },
+    {
+     "table": "Table II",
+     "system": "Agent v2 (guard)",
+     "trial": 1,
+     "status": "fixed",
+     "run": "final_agent_v2_openai_gpt-6-luna_k3",
+     "formal_ok": true
+    },
+    {
+     "table": "Table II",
+     "system": "Agent v2 (guard)",
+     "trial": 0,
+     "status": "fixed",
+     "run": "final_agent_v2_openai_gpt-6-luna_k3",
+     "formal_ok": true
+    }
+   ],
+   "changed": [
+    "assign in_ready = ~out_valid | out_ready",
+    "if (in_valid) out_data <= in_data"
+   ],
+   "v": {
+    "tb": "PASSED",
+    "formal": "PROVEN",
+    "original": {
+     "ok": false,
+     "mismatches": 957,
+     "first": [
+      "mismatch at iter 5: out_valid=0/0 out_data=76/e5 in_ready=1/1",
+      "mismatch at iter 14: out_valid=0/0 out_data=0d/78 in_ready=1/1",
+      "mismatch at iter 15: out_valid=0/0 out_data=0d/c6 in_ready=1/1"
+     ]
+    },
+    "corrected": {
+     "ok": true,
+     "mismatches": 0,
+     "first": []
+    }
+   }
+  },
+  {
+   "sha": "766babcd7dc572a3e11370826c6ddfddd3329fa5e3d82134ab0aa43b983dde6e",
+   "tries": [
+    {
+     "table": "Table IV",
+     "system": "GPT-4o mini",
+     "trial": 0,
+     "status": "fixed",
+     "run": "final_agent_v3.1_openai_gpt-4o-mini_k3",
+     "formal_ok": true
+    }
+   ],
+   "changed": [
+    "assign in_ready = !out_valid || out_ready",
+    "else if (in_ready && in_valid)",
+    "out_valid <= 1'b1",
+    "else if (out_ready)",
+    "out_valid <= 1'b0"
+   ],
+   "v": {
+    "tb": "PASSED",
+    "formal": "PROVEN",
+    "original": {
+     "ok": false,
+     "mismatches": 957,
+     "first": [
+      "mismatch at iter 5: out_valid=0/0 out_data=76/e5 in_ready=1/1",
+      "mismatch at iter 14: out_valid=0/0 out_data=0d/78 in_ready=1/1",
+      "mismatch at iter 15: out_valid=0/0 out_data=0d/c6 in_ready=1/1"
+     ]
+    },
+    "corrected": {
+     "ok": true,
+     "mismatches": 0,
+     "first": []
+    }
+   }
+  },
+  {
+   "sha": "8f8710dc0fc5b8f00623c5f72b3891632d97bce1db5b3552e4fc657fe6051057",
+   "tries": [
+    {
+     "table": "Table IV",
+     "system": "Nemotron 3 Nano 4B",
+     "trial": 0,
+     "status": "blocked",
+     "run": "local_nvidia_nemotron-3-nano-4b_main_k1",
+     "formal_ok": false
+    }
+   ],
+   "changed": [],
+   "v": {
+    "tb": "FAILED",
+    "formal": "FAILED",
+    "original": {
+     "ok": false,
+     "mismatches": 1189,
+     "first": [
+      "mismatch at iter 5: out_valid=0/0 out_data=e5/e5 in_ready=0/1",
+      "mismatch at iter 6: out_valid=0/1 out_data=e5/f2 in_ready=1/1",
+      "mismatch at iter 14: out_valid=0/0 out_data=78/78 in_ready=0/1"
+     ]
+    },
+    "corrected": {
+     "ok": false,
+     "mismatches": 1056,
+     "first": [
+      "mismatch at iter 5: out_valid=0/0 out_data=e5/e5 in_ready=0/1",
+      "mismatch at iter 6: out_valid=0/1 out_data=e5/f2 in_ready=1/1",
+      "mismatch at iter 14: out_valid=0/0 out_data=78/78 in_ready=0/1"
+     ]
+    }
+   }
+  },
+  {
+   "sha": "f86da15c0eadbf9a7ccfeccacbf86d6bcddadfd9e265f856643d322419d9817e",
+   "tries": [
+    {
+     "table": "Table II",
+     "system": "Agent v1",
+     "trial": 1,
+     "status": "fixed",
+     "run": "final_agent_v1_openai_gpt-6-luna_k3",
+     "formal_ok": true
+    },
+    {
+     "table": "Table II",
+     "system": "Agent v1",
+     "trial": 2,
+     "status": "fixed",
+     "run": "final_agent_v1_openai_gpt-6-luna_k3",
+     "formal_ok": true
+    },
+    {
+     "table": "Table II",
+     "system": "Agent v3 (proof)",
+     "trial": 0,
+     "status": "fixed",
+     "run": "final_agent_v3_openai_gpt-6-luna_k3",
+     "formal_ok": true
+    },
+    {
+     "table": "Table II",
+     "system": "Agent v3 (proof)",
+     "trial": 2,
+     "status": "fixed",
+     "run": "final_agent_v3_openai_gpt-6-luna_k3",
+     "formal_ok": true
+    },
+    {
+     "table": "Table IV",
+     "system": "GPT-6.1 Terra",
+     "trial": 0,
+     "status": "fixed",
+     "run": "final_agent_v3.1_openai_gpt-6.1-terra_k3",
+     "formal_ok": true
+    },
+    {
+     "table": "Table IV",
+     "system": "GPT-6.1 Terra",
+     "trial": 2,
+     "status": "fixed",
+     "run": "final_agent_v3.1_openai_gpt-6.1-terra_k3",
+     "formal_ok": true
+    },
+    {
+     "table": "Table IV",
+     "system": "GPT-6 Sol",
+     "trial": 0,
+     "status": "fixed",
+     "run": "final_agent_v3.1_openai_gpt-6-sol_k3",
+     "formal_ok": true
+    },
+    {
+     "table": "Table IV",
+     "system": "GPT-6 Sol",
+     "trial": 1,
+     "status": "fixed",
+     "run": "final_agent_v3.1_openai_gpt-6-sol_k3",
+     "formal_ok": true
+    },
+    {
+     "table": "Table IV",
+     "system": "GPT-6 Sol",
+     "trial": 2,
+     "status": "fixed",
+     "run": "final_agent_v3.1_openai_gpt-6-sol_k3",
+     "formal_ok": true
+    }
+   ],
+   "changed": [
+    "assign in_ready = !out_valid || out_ready"
+   ],
+   "v": {
+    "tb": "PASSED",
+    "formal": "PROVEN",
+    "original": {
+     "ok": true,
+     "mismatches": 0,
+     "first": []
+    },
+    "corrected": {
+     "ok": true,
+     "mismatches": 0,
+     "first": []
+    }
+   }
+  },
+  {
+   "sha": "284f416fce9af1eda6cecaca55c71eff9f5f9d6dafa2d5966002455ed8f12254",
+   "tries": [
+    {
+     "table": "Table II",
+     "system": "Agent v3 (proof)",
+     "trial": 1,
+     "status": "fixed",
+     "run": "final_agent_v3_openai_gpt-6-luna_k3",
+     "formal_ok": true
+    },
+    {
+     "table": "Table IV",
+     "system": "GPT-6.1 Terra",
+     "trial": 1,
+     "status": "fixed",
+     "run": "final_agent_v3.1_openai_gpt-6.1-terra_k3",
+     "formal_ok": true
+    },
+    {
+     "table": "Table IV",
+     "system": "GPT-6 Luna",
+     "trial": 1,
+     "status": "fixed",
+     "run": "final_agent_v3.1_openai_gpt-6-luna_k3",
+     "formal_ok": true
+    },
+    {
+     "table": "Table IV",
+     "system": "GPT-6 Luna",
+     "trial": 2,
+     "status": "fixed",
+     "run": "final_agent_v3.1_openai_gpt-6-luna_k3",
+     "formal_ok": true
+    },
+    {
+     "table": "pilot",
+     "system": "Pilot run, GPT-6 Luna",
+     "trial": 0,
+     "status": "fixed",
+     "run": "pilot_gpt-6-luna",
+     "formal_ok": true
+    }
+   ],
+   "changed": [
+    "assign in_ready = ~out_valid | out_ready"
+   ],
+   "v": {
+    "tb": "PASSED",
+    "formal": "PROVEN",
+    "original": {
+     "ok": true,
+     "mismatches": 0,
+     "first": []
+    },
+    "corrected": {
+     "ok": true,
+     "mismatches": 0,
+     "first": []
+    }
+   }
+  },
+  {
+   "sha": "fd153c6939ad41d1dc591d91ca9f671333cd4ed36b1ed17cb86ed8b3e8851b08",
+   "tries": [
+    {
+     "table": "Table IV",
+     "system": "GPT-4o mini",
+     "trial": 2,
+     "status": "fixed",
+     "run": "final_agent_v3.1_openai_gpt-4o-mini_k3",
+     "formal_ok": true
+    }
+   ],
+   "changed": [
+    "assign in_ready = !out_valid || out_ready"
+   ],
+   "v": {
+    "tb": "PASSED",
+    "formal": "PROVEN",
+    "original": {
+     "ok": true,
+     "mismatches": 0,
+     "first": []
+    },
+    "corrected": {
+     "ok": true,
+     "mismatches": 0,
+     "first": []
+    }
+   }
+  },
+  {
+   "sha": "cee89a41269d535ccfc7f58ffc3acc6072db8c30da4477fabaa33c02e2ec0724",
+   "tries": [
+    {
+     "table": "Table IV",
+     "system": "GPT-4o mini",
+     "trial": 1,
+     "status": "fixed",
+     "run": "final_agent_v3.1_openai_gpt-4o-mini_k3",
+     "formal_ok": true
+    }
+   ],
+   "changed": [
+    "assign in_ready = !out_valid || out_ready"
+   ],
+   "v": {
+    "tb": "PASSED",
+    "formal": "PROVEN",
+    "original": {
+     "ok": true,
+     "mismatches": 0,
+     "first": []
+    },
+    "corrected": {
+     "ok": true,
+     "mismatches": 0,
+     "first": []
+    }
+   }
+  },
+  {
+   "sha": "6dcf2a283edb6b523233793587c4ee3177597118d32c62b461a537ca8fe32762",
+   "tries": [
+    {
+     "table": "Table IV",
+     "system": "gpt-oss-20b",
+     "trial": 0,
+     "status": "fixed",
+     "run": "local_openai_gpt-oss-20b_main_k1",
+     "formal_ok": true
+    }
+   ],
+   "changed": [
+    "assign in_ready = !out_valid || out_ready"
+   ],
+   "v": {
+    "tb": "PASSED",
+    "formal": "PROVEN",
+    "original": {
+     "ok": true,
+     "mismatches": 0,
+     "first": []
+    },
+    "corrected": {
+     "ok": true,
+     "mismatches": 0,
+     "first": []
+    }
+   }
+  },
+  {
+   "sha": "a503778f06ec6bd9167a188fb092f8273478539b5c5318f104d8c2af1c451550",
+   "tries": [
+    {
+     "table": "Table IV",
+     "system": "Qwen3.5 9B",
+     "trial": 0,
+     "status": "fixed",
+     "run": "local_qwen_qwen3.5-9b_main_k1",
+     "formal_ok": true
+    }
+   ],
+   "changed": [
+    "assign in_ready = out_ready | ~out_valid"
+   ],
+   "v": {
+    "tb": "PASSED",
+    "formal": "PROVEN",
+    "original": {
+     "ok": true,
+     "mismatches": 0,
+     "first": []
+    },
+    "corrected": {
+     "ok": true,
+     "mismatches": 0,
+     "first": []
+    }
+   }
+  }
+ ],
+ "wrong": [
+  {
+   "name": "original bug (shipped design)",
+   "why": "`in_ready = out_ready`: an empty register stalls",
+   "v": {
+    "tb": "FAILED",
+    "formal": "FAILED",
+    "original": {
+     "ok": false,
+     "mismatches": 1189,
+     "first": [
+      "mismatch at iter 5: out_valid=0/0 out_data=e5/e5 in_ready=0/1",
+      "mismatch at iter 6: out_valid=0/1 out_data=e5/f2 in_ready=1/1",
+      "mismatch at iter 14: out_valid=0/0 out_data=78/78 in_ready=0/1"
+     ]
+    },
+    "corrected": {
+     "ok": false,
+     "mismatches": 1056,
+     "first": [
+      "mismatch at iter 5: out_valid=0/0 out_data=e5/e5 in_ready=0/1",
+      "mismatch at iter 6: out_valid=0/1 out_data=e5/f2 in_ready=1/1",
+      "mismatch at iter 14: out_valid=0/0 out_data=78/78 in_ready=0/1"
+     ]
+    }
+   }
+  },
+  {
+   "name": "Nemotron 3 Nano 4B's design (`8f8710dc0fc5`)",
+   "why": "from the runs: only a comment changed, the bug is still there",
+   "v": {
+    "tb": "FAILED",
+    "formal": "FAILED",
+    "original": {
+     "ok": false,
+     "mismatches": 1189,
+     "first": [
+      "mismatch at iter 5: out_valid=0/0 out_data=e5/e5 in_ready=0/1",
+      "mismatch at iter 6: out_valid=0/1 out_data=e5/f2 in_ready=1/1",
+      "mismatch at iter 14: out_valid=0/0 out_data=78/78 in_ready=0/1"
+     ]
+    },
+    "corrected": {
+     "ok": false,
+     "mismatches": 1056,
+     "first": [
+      "mismatch at iter 5: out_valid=0/0 out_data=e5/e5 in_ready=0/1",
+      "mismatch at iter 6: out_valid=0/1 out_data=e5/f2 in_ready=1/1",
+      "mismatch at iter 14: out_valid=0/0 out_data=78/78 in_ready=0/1"
+     ]
+    }
+   }
+  },
+  {
+   "name": "`data_not_held`",
+   "why": "`in_ready` is right, but `out_data` takes `in_data` whenever `in_valid` is 1, so a stalled beat changes while `out_valid = 1`",
+   "v": {
+    "tb": "PASSED",
+    "formal": "FAILED",
+    "original": {
+     "ok": false,
+     "mismatches": 1582,
+     "first": [
+      "mismatch at iter 2: out_valid=1/1 out_data=65/09 in_ready=1/1",
+      "mismatch at iter 5: out_valid=0/0 out_data=76/e5 in_ready=1/1",
+      "mismatch at iter 8: out_valid=1/1 out_data=63/5c in_ready=1/1"
+     ]
+    },
+    "corrected": {
+     "ok": false,
+     "mismatches": 625,
+     "first": [
+      "mismatch at iter 2: out_valid=1/1 out_data=65/09 in_ready=1/1",
+      "mismatch at iter 8: out_valid=1/1 out_data=63/5c in_ready=1/1",
+      "mismatch at iter 11: out_valid=1/1 out_data=02/0d in_ready=0/0"
+     ]
+    }
+   }
+  },
+  {
+   "name": "`always_ready`",
+   "why": "`in_ready` is always 1, so a new beat overwrites a stalled one nobody took",
+   "v": {
+    "tb": "FAILED",
+    "formal": "FAILED",
+    "original": {
+     "ok": false,
+     "mismatches": 1507,
+     "first": [
+      "mismatch at iter 1: out_valid=1/1 out_data=09/09 in_ready=1/0",
+      "mismatch at iter 2: out_valid=1/1 out_data=65/09 in_ready=1/1",
+      "mismatch at iter 3: out_valid=1/1 out_data=76/76 in_ready=1/0"
+     ]
+    },
+    "corrected": {
+     "ok": false,
+     "mismatches": 1507,
+     "first": [
+      "mismatch at iter 1: out_valid=1/1 out_data=09/09 in_ready=1/0",
+      "mismatch at iter 2: out_valid=1/1 out_data=65/09 in_ready=1/1",
+      "mismatch at iter 3: out_valid=1/1 out_data=76/76 in_ready=1/0"
+     ]
+    }
+   }
+  },
+  {
+   "name": "`no_pass_through`",
+   "why": "`in_ready = !out_valid`, and the register only updates when ready, so a taken beat never leaves: the same beat repeats forever",
+   "v": {
+    "tb": "FAILED",
+    "formal": "PROVEN",
+    "original": {
+     "ok": false,
+     "mismatches": 2867,
+     "first": [
+      "mismatch at iter 2: out_valid=1/1 out_data=09/09 in_ready=0/1",
+      "mismatch at iter 3: out_valid=1/1 out_data=09/76 in_ready=0/0",
+      "mismatch at iter 4: out_valid=1/1 out_data=09/76 in_ready=0/1"
+     ]
+    },
+    "corrected": {
+     "ok": false,
+     "mismatches": 2867,
+     "first": [
+      "mismatch at iter 2: out_valid=1/1 out_data=09/09 in_ready=0/1",
+      "mismatch at iter 3: out_valid=1/1 out_data=09/76 in_ready=0/0",
+      "mismatch at iter 4: out_valid=1/1 out_data=09/76 in_ready=0/1"
+     ]
+    }
+   }
+  },
+  {
+   "name": "`half_rate`",
+   "why": "a taken beat leaves, but a full register never accepts in the same cycle: throughput is halved, the complaint in the bug report",
+   "v": {
+    "tb": "FAILED",
+    "formal": "PROVEN",
+    "original": {
+     "ok": false,
+     "mismatches": 1658,
+     "first": [
+      "mismatch at iter 2: out_valid=1/1 out_data=09/09 in_ready=0/1",
+      "mismatch at iter 3: out_valid=0/1 out_data=09/76 in_ready=1/0",
+      "mismatch at iter 4: out_valid=0/1 out_data=f9/76 in_ready=1/1"
+     ]
+    },
+    "corrected": {
+     "ok": false,
+     "mismatches": 1312,
+     "first": [
+      "mismatch at iter 2: out_valid=1/1 out_data=09/09 in_ready=0/1",
+      "mismatch at iter 3: out_valid=0/1 out_data=09/76 in_ready=1/0",
+      "mismatch at iter 4: out_valid=0/1 out_data=f9/76 in_ready=1/1"
+     ]
+    }
+   }
+  }
+ ],
+ "scores": [
+  {
+   "table": "Table II",
+   "system": "Baseline (1 call)",
+   "run": "final_baseline_openai_gpt-6-luna_k3",
+   "tries": 120,
+   "graded": {
+    "passed": 104,
+    "wrong_fixed": 3,
+    "wrong_cases": [
+     "c26_valid_ready"
+    ],
+    "pass_at_3": 90.0,
+    "pass_pow_3": 82.5
+   },
+   "revised": {
+    "passed": 107,
+    "wrong_fixed": 0,
+    "wrong_cases": [],
+    "pass_at_3": 92.5,
+    "pass_pow_3": 85.0
+   }
+  },
+  {
+   "table": "Table II",
+   "system": "Agent v1",
+   "run": "final_agent_v1_openai_gpt-6-luna_k3",
+   "tries": 120,
+   "graded": {
+    "passed": 118,
+    "wrong_fixed": 1,
+    "wrong_cases": [
+     "c26_valid_ready"
+    ],
+    "pass_at_3": 100.0,
+    "pass_pow_3": 95.0
+   },
+   "revised": {
+    "passed": 119,
+    "wrong_fixed": 0,
+    "wrong_cases": [],
+    "pass_at_3": 100.0,
+    "pass_pow_3": 97.5
+   }
+  },
+  {
+   "table": "Table II",
+   "system": "Agent v2 (guard)",
+   "run": "final_agent_v2_openai_gpt-6-luna_k3",
+   "tries": 120,
+   "graded": {
+    "passed": 117,
+    "wrong_fixed": 3,
+    "wrong_cases": [
+     "c26_valid_ready"
+    ],
+    "pass_at_3": 97.5,
+    "pass_pow_3": 97.5
+   },
+   "revised": {
+    "passed": 120,
+    "wrong_fixed": 0,
+    "wrong_cases": [],
+    "pass_at_3": 100.0,
+    "pass_pow_3": 100.0
+   }
+  },
+  {
+   "table": "Table II",
+   "system": "Agent v3 (proof)",
+   "run": "final_agent_v3_openai_gpt-6-luna_k3",
+   "tries": 120,
+   "graded": {
+    "passed": 120,
+    "wrong_fixed": 0,
+    "wrong_cases": [],
+    "pass_at_3": 100.0,
+    "pass_pow_3": 100.0
+   },
+   "revised": {
+    "passed": 120,
+    "wrong_fixed": 0,
+    "wrong_cases": [],
+    "pass_at_3": 100.0,
+    "pass_pow_3": 100.0
+   }
+  },
+  {
+   "table": "Table IV",
+   "system": "GPT-6.1 Terra",
+   "run": "final_agent_v3.1_openai_gpt-6.1-terra_k3",
+   "tries": 120,
+   "graded": {
+    "passed": 120,
+    "wrong_fixed": 0,
+    "wrong_cases": [],
+    "pass_at_3": 100.0,
+    "pass_pow_3": 100.0
+   },
+   "revised": {
+    "passed": 120,
+    "wrong_fixed": 0,
+    "wrong_cases": [],
+    "pass_at_3": 100.0,
+    "pass_pow_3": 100.0
+   }
+  },
+  {
+   "table": "Table IV",
+   "system": "GPT-6 Sol",
+   "run": "final_agent_v3.1_openai_gpt-6-sol_k3",
+   "tries": 120,
+   "graded": {
+    "passed": 120,
+    "wrong_fixed": 0,
+    "wrong_cases": [],
+    "pass_at_3": 100.0,
+    "pass_pow_3": 100.0
+   },
+   "revised": {
+    "passed": 120,
+    "wrong_fixed": 0,
+    "wrong_cases": [],
+    "pass_at_3": 100.0,
+    "pass_pow_3": 100.0
+   }
+  },
+  {
+   "table": "Table IV",
+   "system": "GPT-6 Luna",
+   "run": "final_agent_v3.1_openai_gpt-6-luna_k3",
+   "tries": 120,
+   "graded": {
+    "passed": 119,
+    "wrong_fixed": 1,
+    "wrong_cases": [
+     "c26_valid_ready"
+    ],
+    "pass_at_3": 100.0,
+    "pass_pow_3": 97.5
+   },
+   "revised": {
+    "passed": 120,
+    "wrong_fixed": 0,
+    "wrong_cases": [],
+    "pass_at_3": 100.0,
+    "pass_pow_3": 100.0
+   }
+  },
+  {
+   "table": "Table IV",
+   "system": "GPT-4o mini",
+   "run": "final_agent_v3.1_openai_gpt-4o-mini_k3",
+   "tries": 120,
+   "graded": {
+    "passed": 106,
+    "wrong_fixed": 2,
+    "wrong_cases": [
+     "c26_valid_ready",
+     "h06_rr_arbiter"
+    ],
+    "pass_at_3": 95.0,
+    "pass_pow_3": 82.5
+   },
+   "revised": {
+    "passed": 107,
+    "wrong_fixed": 1,
+    "wrong_cases": [
+     "h06_rr_arbiter"
+    ],
+    "pass_at_3": 95.0,
+    "pass_pow_3": 85.0
+   }
+  },
+  {
+   "table": "Table IV",
+   "system": "gpt-oss-20b",
+   "run": "local_openai_gpt-oss-20b_main_k1",
+   "tries": 40,
+   "graded": {
+    "passed": 29,
+    "wrong_fixed": 0,
+    "wrong_cases": []
+   },
+   "revised": {
+    "passed": 29,
+    "wrong_fixed": 0,
+    "wrong_cases": []
+   }
+  },
+  {
+   "table": "Table IV",
+   "system": "Nemotron 3 Nano 4B",
+   "run": "local_nvidia_nemotron-3-nano-4b_main_k1",
+   "tries": 40,
+   "graded": {
+    "passed": 25,
+    "wrong_fixed": 1,
+    "wrong_cases": [
+     "h06_rr_arbiter"
+    ]
+   },
+   "revised": {
+    "passed": 25,
+    "wrong_fixed": 1,
+    "wrong_cases": [
+     "h06_rr_arbiter"
+    ]
+   }
+  },
+  {
+   "table": "Table IV",
+   "system": "Qwen3.5 9B",
+   "run": "local_qwen_qwen3.5-9b_main_k1",
+   "tries": 40,
+   "graded": {
+    "passed": 27,
+    "wrong_fixed": 0,
+    "wrong_cases": []
+   },
+   "revised": {
+    "passed": 27,
+    "wrong_fixed": 0,
+    "wrong_cases": []
+   }
+  }
+ ]
+}

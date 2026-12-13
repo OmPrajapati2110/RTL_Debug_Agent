@@ -248,7 +248,8 @@ def _props_files() -> list[Path]:
 @mcp.tool()
 def run_formal() -> str:
     """Formally check the design in rtl/ against the engineer's properties in formal/ (read-only).
-    result: PROVEN (holds for every input sequence), FAILED (with a counterexample), UNKNOWN,
+    result: PROVEN (every assertion holds for every input sequence the assume statements allow; behaviour no
+    assertion states is not checked), FAILED (with a counterexample), UNKNOWN,
     NO_PROPERTIES (none written for this design) or UNAVAILABLE (tools not installed)."""
     if (msg := _fault("run_formal")):
         raise RuntimeError(msg)

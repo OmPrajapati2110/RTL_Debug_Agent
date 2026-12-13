@@ -20,7 +20,7 @@ This page answers the professor's two review questions: how the simulation works
 |---|---|---|---|
 | 1 | Visible testbench passes after the last approved write | server + v2 guard | `run_simulation` |
 | 2 | Waveform evidence explains the bug (cycle-by-cycle values) | agent | `read_waveform` |
-| 3 | Formal proof: the engineer's properties hold for **every** input sequence | server + v3 guard | `run_formal` (SymbiYosys + Z3) |
+| 3 | Formal proof: the engineer's assertions hold for **every** input sequence the assumptions allow, and nothing more | server + v3 guard | `run_formal` (SymbiYosys + Z3) |
 | 4 | Agent-written regression test fails on the original design and passes on the fix | server | `add_regression_test` |
 | grader | Hidden randomized reference test + independent formal re-check | grader only | `eval/grader.py` |
 
@@ -39,6 +39,14 @@ In v3, where `formal/*_props.sv` exists, `finish("fixed")` is rejected until the
 
 `run_formal` on the buggy design: **FAILED**, assertion `q == ((pq == 4'd9) ? 4'd0 : pq + 4'd1)` (counts 0..9 and wraps), counterexample q = 9 → 10 at step 11.
 After the one-line fix: **PROVEN** in about a second.
+
+## What a proof shows, and what it does not
+
+PROVEN means: every `assert` in the properties file holds at every cycle, for every input sequence the file's `assume` statements allow. It says nothing about behaviour no assertion states. So the tool result and the app show, beside every proof result, the assertions, the assumptions and the file's `NOT CHECKED:` notes (`rtl_agent/props_info.py`). A simulation pass is weaker in a different way: it covers only the inputs that were tried.
+
+d01 (skid buffer), the demo case: 5 assertions (no beat lost or duplicated; the skid fills only behind a valid output; stalled data holds; a pass-through beat comes out next; a parked beat comes out next), under 2 assumptions (it starts in reset; the sink never stalls one beat for more than 5 cycles). Not checked: longer stalls, and `out_data` while `out_valid = 0`.
+
+c26 shows why both kinds of evidence are kept. Its properties PROVE two wrong designs, one that repeats a beat forever and one that halves throughput, because no assertion says a taken beat leaves; the unit test catches both. And a design that moves stalled data passes the unit test, but the proof fails it. See [C26_CHECKER_CORRECTION.md](C26_CHECKER_CORRECTION.md), section 5.
 
 ## Properties
 

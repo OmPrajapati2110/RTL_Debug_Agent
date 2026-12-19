@@ -67,7 +67,7 @@ After grading, I made the project harder and closer to real design verification:
 - **A local-model mode.** The RTL never leaves the machine.
 
 ```bash
-bash scripts/setup_app.sh      # once: Python env, checks, 56 offline tests
+bash scripts/setup_app.sh      # once: Python env, checks, 62 offline tests
 bash scripts/start_app.sh      # opens http://127.0.0.1:8765
 ```
 
@@ -86,7 +86,7 @@ The app has three model modes:
 | Formal-flow fix | `proc -norom`: Yosys had turned a `case` lookup table into a ROM whose contents are free state in the induction step, giving false counterexamples. Found while proving the SECDED decoder. | `rtl_agent/verify.py` |
 | NVIDIA CVDP (cid016) | Imports the 35 public debugging problems and runs each problem's own cocotb harness locally. 34 kept: one harness hangs on its buggy design and was dropped before any agent run. | `eval/cvdp.py` |
 | Reproduce-first mode | Used when no testbench is given (CVDP). The agent must write a test that fails on the original design before it may patch, and that test must pass after. Off by default, so c10/h12 behave as before. | `rtl_agent/agent.py` |
-| Harness² export | 37 tasks in the `--bench local` layout of google-research/harness2 PR #160, with the hidden reference test as an exact `check`. | `scripts/export_harness2.py`, `docs/HARNESS2_PROPOSAL.md` |
+| Harness² export | 37 tasks in the `--bench local` layout of google-research/harness2 PR #160, with the hidden reference test as an exact `check`. The hidden checks go to a separate folder that `check` finds through `RTL_DEBUG_GRADER`, so the pack names no local path. | `scripts/export_harness2.py`, `docs/HARNESS2_PROPOSAL.md` |
 
 ### DV hard tier results (GPT-6 Luna, 8 escaped bugs × 3 tries, Dec 9)
 
@@ -169,7 +169,7 @@ python -m eval.compare_models                                # rebuild the compa
 ```bash
 bash scripts/run_hard.sh                 # DV hard tier, 4 systems, ~$0.20
 bash scripts/run_cvdp.sh                 # imports CVDP once (needs cocotb), baseline + agent v3, ~$0.40
-python scripts/export_harness2.py        # Harness² task pack -> harness2_export/
+python scripts/export_harness2.py        # Harness² task pack -> harness2_export/, hidden checks -> harness2_grader/
 python cases/check_cases.py              # 48 cases: every bug is real; d01-d08 pass their unit test
 ```
 
@@ -277,7 +277,7 @@ Every run writes `runs/<run_id>/trace.jsonl` (all events), `state.json` (checkpo
 python -m pytest -q
 ```
 
-There are 56 tests. They cover the MCP server policy (testbench writes refused, invalid approval tokens refused, path escape blocked, `$system` in a design refused), argument validation, the step limit, denied approval, crash-and-resume without repeating a write, the v2 verification guard, the memory rule, injection screening, and the OpenAI/Anthropic adapters (against fake clients). The December tests (`tests/test_upgrade_dec.py`) cover the escaped-bug cases and hidden-test masks, the reproduce-first guards, waveform capture and counterexample markers, the web app's approval handshake and event stream, the refusal when "fixed" is claimed but nothing was ever written, and the strengthened d02/h06 properties (they must reject the wrong fixes that escaped the old ones). `tests/test_theme.py` checks that the web app and every results page share one color theme and use no undefined color. `tests/test_c26_correction.py` checks the c26 re-check: the corrected hidden test differs from the original only by the data mask, every recorded c26 design is rebuilt from its trace, the corrected test passes the graded failures and rejects every wrong circuit, the re-graded scores equal Table II's numbers in parentheses, and the c26 NOT CHECKED notes are true (the properties prove the two wrong designs they say they miss), and that a PROVEN result states its assertions, assumptions and gaps.
+There are 62 tests. They cover the MCP server policy (testbench writes refused, invalid approval tokens refused, path escape blocked, `$system` in a design refused), argument validation, the step limit, denied approval, crash-and-resume without repeating a write, the v2 verification guard, the memory rule, injection screening, and the OpenAI/Anthropic adapters (against fake clients). The December tests (`tests/test_upgrade_dec.py`) cover the escaped-bug cases and hidden-test masks, the reproduce-first guards, waveform capture and counterexample markers, the web app's approval handshake and event stream, the refusal when "fixed" is claimed but nothing was ever written, and the strengthened d02/h06 properties (they must reject the wrong fixes that escaped the old ones). `tests/test_theme.py` checks that the web app and every results page share one color theme and use no undefined color. `tests/test_c26_correction.py` checks the c26 re-check: the corrected hidden test differs from the original only by the data mask, every recorded c26 design is rebuilt from its trace, the corrected test passes the graded failures and rejects every wrong circuit, the re-graded scores equal Table II's numbers in parentheses, and the c26 NOT CHECKED notes are true (the properties prove the two wrong designs they say they miss), and that a PROVEN result states its assertions, assumptions and gaps. `tests/test_harness2_export.py` exports the Harness² task pack and runs every task's check the way harness2-judge runs it: each must fail the buggy design and pass the golden fix, the tasks folder must name no local path, and the hidden checks must sit outside it.
 
 ## Run the evaluation
 
@@ -310,7 +310,7 @@ The final results in `eval/results/final_*_gpt-6-luna_k3` were produced with Ope
 
 **1. No model at all.** These run in under a minute and cost nothing:
 
-- `python -m pytest -q` runs the 56 offline tests: tools, safety rules, approval, crash recovery, memory, and the full agent loop with fixed model replies.
+- `python -m pytest -q` runs the 62 offline tests: tools, safety rules, approval, crash recovery, memory, and the full agent loop with fixed model replies.
 - `python -m eval.run_eval --system agent_v1 --provider oracle --k 1` runs the whole harness and grader with a SIMULATED stand-in model.
 - The saved evaluation is in the repository: every trial's PASS/FAIL, cost and time in `eval/results/<tag>/trials.jsonl`, and every model call and tool call in `eval/results/<tag>/runs/<run_id>/trace.jsonl`.
 
@@ -444,7 +444,7 @@ The libraries I used are the official [MCP Python SDK](https://github.com/modelc
 * `rtl_agent/` (all files)
 * `cases/build_cases.py`, `cases/cases_extra.py`, `cases/props_existing.py` (40 cases, formal properties, the hidden-testbench generator)
 * `eval/` (harness, grader, metrics)
-* `tests/` (56 offline tests)
+* `tests/` (62 offline tests)
 * `rtl_agent/ui/` (the web app), `cases/cases_dv.py` (the DV hard tier), `eval/cvdp.py` (NVIDIA CVDP import and grading), `scripts/export_harness2.py`
 
 `tests/test_agent.py` exercises each control feature directly. The `oracle` and `tamper` runs show that the grader passes correct behaviour and catches testbench tampering.
@@ -454,7 +454,7 @@ The libraries I used are the official [MCP Python SDK](https://github.com/modelc
 ## Verification note (syllabus)
 
 * **Models used:** OpenAI GPT-6 Luna (`gpt-6-luna`) is the agent's and the baseline's model in the final evaluation (December 2, 2026, 480 tries). NVIDIA Nemotron 3 Nano 4B (`nvidia/nemotron-3-nano-4b`), run locally in LM Studio, was the model in the first-version evaluation (November 8). Claude (Anthropic, Claude Opus 5.5) was used as a coding assistant to help write the code, test cases and documentation, which the syllabus AI-use policy allows with disclosure. I reviewed, ran and tested all of it.
-* **How I tested the work:** 56 offline pytest tests with fixed model replies, including an end-to-end run through the LM Studio path against a fake local server; every case's golden design passes and every buggy design fails both testbenches (`python cases/build_cases.py` regenerates them); harness self-checks with simulated oracle and tamper models; and the full evaluation with the real model (results in `eval/results/`).
+* **How I tested the work:** 62 offline pytest tests with fixed model replies, including an end-to-end run through the LM Studio path against a fake local server; every case's golden design passes and every buggy design fails both testbenches (`python cases/build_cases.py` regenerates them); harness self-checks with simulated oracle and tamper models; and the full evaluation with the real model (results in `eval/results/`).
 * **Known failure or limitation:** in v1 the agent sometimes wrote a change it couldn't verify (c12: simulator down) or reported `fixed` without a passing re-run (c05, h04). v2 adds a guard in the loop for this. With the small local model, 6 of 46 agent trials also exceeded the 600 s budget because of long hidden reasoning (`docs/FAILURE_ANALYSIS.md`). In the final run, the hidden test for case c26 turned out to be stricter than the valid/ready protocol (it checked the data output while it was marked not valid), so 7 correct fixes were graded as failures; the grader needs checking too.
 
 ## Video

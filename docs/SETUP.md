@@ -47,7 +47,7 @@ Then open `.env` and replace `sk-your-key-here` with your OpenAI API key. `.env`
 python -m pytest -q
 ```
 
-All 56 tests should pass. They use fixed model replies, so they need no key and cost nothing.
+All 62 tests should pass. They use fixed model replies, so they need no key and cost nothing.
 
 ## 4. Use the application
 

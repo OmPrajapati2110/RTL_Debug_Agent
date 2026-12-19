@@ -68,7 +68,7 @@ Open a terminal (on a Mac: press Cmd+Space, type "Terminal", press Enter) and ru
 ```bash
 git clone https://github.com/OmPrajapati2110/RTL_Debug_Agent.git rtl-debug-agent
 cd rtl-debug-agent
-bash scripts/setup_app.sh      # installs everything into this folder and runs 56 self-tests (under a minute)
+bash scripts/setup_app.sh      # installs everything into this folder and runs 62 self-tests (under a minute)
 bash scripts/start_app.sh      # opens the app in your browser at http://127.0.0.1:8765
 ```
 
@@ -169,7 +169,7 @@ The NVIDIA problems themselves are not stored in this repository because of thei
 These need no AI account, run in seconds, and cost nothing:
 
 ```bash
-.venv/bin/python -m pytest -q                 # 56 self-tests: safety rules, approval, crash recovery, memory, the web app
+.venv/bin/python -m pytest -q                 # 62 self-tests: safety rules, approval, crash recovery, memory, the web app
 .venv/bin/python cases/check_cases.py         # proves every planted bug is real (the buggy design fails, the fixed one passes)
 .venv/bin/python -m eval.run_eval --system agent_v3 --provider oracle --k 1 --cases c01_bcd_counter,c13_decoder_denied --tag my_harness_check
                                               # runs the grader with a SIMULATED stand-in AI (checks the grader, not the AI)
@@ -210,7 +210,7 @@ The full evaluation commands are in the [README](README.md#run-the-evaluation).
 | `submission/` | Report, slides, and dashboards |
 | `report/` | LaTeX source of the IEEE report (`cd report && latexmk -pdf main.tex`) |
 | `docs/` | Design notes: setup, evaluation method, failure analysis, threat model |
-| `tests/` | The 56 offline self-tests |
+| `tests/` | The 62 offline self-tests |
 | `scripts/` | One-command setup, start, and evaluation scripts |
 
 The [README](README.md) has the full technical details.

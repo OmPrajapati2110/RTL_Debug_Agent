@@ -26,9 +26,17 @@ small benchmark or as an example task pack for `--bench local` (#5 / #160).
 **Layout** follows #160: `task.md` is the bug report plus workspace rules. `files/` holds `rtl/`, `tb/`, `formal/` and
 `docs/`. `task.toml` has `check = [...]`. The check runs after selection in the final workspace. It compiles the final
 `rtl/` against a **hidden golden reference model** and a randomized testbench (thousands of cycles), and verifies that
-`tb/`, `formal/` and `docs/` are unchanged. Grader files live outside `files/`, so proposers and executors never see
-them. The only dependency is Icarus Verilog (`apt install iverilog` / `brew install icarus-verilog`). SymbiYosys is
-optional, for agents that want to run the formal properties.
+`tb/`, `formal/` and `docs/` are unchanged. The hidden checks are written to a separate folder, outside the tasks
+folder; each `check` finds it through `RTL_DEBUG_GRADER`, set only on the `harness2-judge` command. So `task.toml`
+names no path on my machine, and the pack can be copied or committed anywhere. The only dependency is Icarus Verilog
+(`apt install iverilog` / `brew install icarus-verilog`). SymbiYosys is optional, for agents that want to run the formal
+properties.
+
+**Caveat:** the golden reference models are public, in the project repository's `cases/*/hidden/`. As with the rubrics
+of Harness²'s own benchmarks, executors' network access should be restricted before an evaluation.
+
+**A small request for #160:** a `{task_dir}` placeholder in `check` would let a grader sit inside its task folder (next
+to `task.toml`, outside `files/`) with no environment variable.
 
 **Why this fits Harness²:** the domain is sensitive to *harness* changes with the model fixed. In my own agent
 (GPT-6 Luna, temperature 0.7, 3 trials per task), I changed only the harness, adding tools, guardrails and tool
@@ -46,5 +54,14 @@ guidance, scripts). An open question I'd love to see answered: would Harness²'s
 edits from execution evidence alone?
 
 **Generating the pack:** `python scripts/export_harness2.py` in
-[the project repository](https://github.com/<your-account>/rtl-debug-agent) writes `harness2_export/`. I can open a PR
-with the pack or a dedicated adapter, whichever fits the maintainers' plans for #160.
+[the project repository](https://github.com/OmPrajapati2110/RTL_Debug_Agent) writes the tasks to `harness2_export/` and
+the hidden checks to `harness2_grader/`. Then:
+
+```bash
+harness2 --bench local --tasks-dir harness2_export --k 1 --mode parallel
+RTL_DEBUG_GRADER=$PWD/harness2_grader harness2-judge --bench local --tasks-dir harness2_export --k 1 --modes parallel
+```
+
+Every exported check fails the buggy design and passes the golden fix when run as #160's judge runs it
+(`tests/test_harness2_export.py`). I can open a PR with the pack or a dedicated adapter, whichever fits the
+maintainers' plans for #160.

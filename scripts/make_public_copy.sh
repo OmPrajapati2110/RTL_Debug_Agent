@@ -17,7 +17,7 @@ mkdir -p "$OUT"
 rsync -a \
   --exclude .git --exclude .venv --exclude venv --exclude .env --exclude '.DS_Store' --exclude __pycache__ \
   --exclude .pytest_cache --exclude '/runs' --exclude demo_runs --exclude ui_runs --exclude cases_cvdp \
-  --exclude harness2_export --exclude eval/results.zip --exclude memory/memory.json --exclude .github \
+  --exclude harness2_export --exclude harness2_grader --exclude eval/results.zip --exclude memory/memory.json --exclude .github \
   --exclude SUBMIT_TONIGHT.md --exclude TONIGHT.md \
   --exclude 'submission/1_Project_Plan.*' --exclude 'submission/2_Supporting_Materials.*' \
   --exclude 'submission/VIDEO_SCRIPT*.md' --exclude 'submission/LINKEDIN*.md' --exclude 'submission/RECORDING*.md' \

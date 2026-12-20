@@ -109,7 +109,8 @@ def bars(rows: list[tuple[str, float, float, str, str]], note: str = "") -> str:
 def table(head: list[str], rows: list[list[str]], summary_text: str = "Show the numbers as a table") -> str:
     th = "".join(f"<th>{E(h)}</th>" for h in head)
     trs = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows)
-    return f'<details><summary>{E(summary_text)}</summary><table><tr>{th}</tr>{trs}</table></details>'
+    return (f'<details><summary>{E(summary_text)}</summary><div class="tscroll"><table><tr>{th}</tr>{trs}</table>'
+            '</div></details>')
 
 
 # ------------------------------------------------------------------ page
@@ -279,6 +280,7 @@ p {{ max-width: 800px; }}
 details {{ margin-top: 10px; font-size: 14px; }}
 summary {{ cursor: pointer; color: var(--accent-ink); }}
 table {{ border-collapse: collapse; width: 100%; margin-top: 8px; font-size: 14px; }}
+.tscroll {{ overflow-x: auto; }}  /* wide tables scroll inside their box on a phone, not the whole page */
 th, td {{ text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--grid); vertical-align: middle; }}
 th {{ color: var(--ink2); font-weight: 500; font-size: 13px; }}
 td.num {{ font-variant-numeric: tabular-nums; white-space: nowrap; }}
@@ -356,7 +358,7 @@ with no tools and no second chances.</p>
   <li><b>Unseen problems.</b> Some problems were set aside and never used while building the agent, to check it works on
   problems it was not tuned for.</li>
 </ul>
-<table>
+<div class="tscroll"><table>
 <tr><th>Test set</th><th>What is in it</th></tr>
 <tr><td><b>Main set</b> (40 cases)</td><td>25 ordinary bugs (counters, state machines, FIFOs, arbiters) plus traps: a vague request, missing
 information, a broken or flaky simulator, a person who says "no", a crash in the middle, and fake instructions hidden in files.
@@ -366,7 +368,7 @@ escape into a full chip. The agent must find them from the bug report.</td></tr>
 <tr><td><b>NVIDIA problems</b> ({n_cvdp} problems)</td><td>Real debugging problems published by NVIDIA (the CVDP benchmark), graded by
 NVIDIA's own tests. No test is given, so the agent must first write a test that shows the bug. {n_held} of them were never
 looked at while building the agent.</td></tr>
-</table>
+</table></div>
 </section>
 
 <section>
@@ -422,10 +424,10 @@ difference shows on the hard bugs and the NVIDIA problems.</p>
 <p class="why">The same agent with seven AI models: four online ("cloud") and three free ones running on a 24 GB laptop with
 the internet off. Bars show tries passed. Cloud models had 3 tries per case; laptop models had 3 on the hard set and 1
 elsewhere.</p>
-<table>
+<div class="tscroll"><table>
 <tr><th>Model</th><th>Runs on</th><th>Hard hidden bugs</th><th>Main set</th><th>NVIDIA problems</th><th>Wrong "fixed" (all sets)</th><th>AI fees (all sets)</th></tr>
 {model_rows}
-</table>
+</table></div>
 <p>Bigger online models solve the most. The small laptop models solve far less, but they rarely claim success falsely:
 gpt-oss-20b never did. The agent's rules (no "fixed" without a passing test and a proof) stop a weak model from claiming
 success on a bad fix.</p>

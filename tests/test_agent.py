@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from rtl_agent.agent import Agent, AgentConfig, validate_args  # noqa: E402
-from rtl_agent.llm import ScriptedModel  # noqa: E402
+from rtl_agent.llm import ReplayModel, ScriptedModel  # noqa: E402
 from rtl_agent.mcp_client import MCPToolClient, MCPToolError  # noqa: E402
 from rtl_agent.mcp_server import approval_token  # noqa: E402
 from rtl_agent.support import Memory, RunState, ScriptedApprover, ScriptedUser, screen_injection  # noqa: E402
@@ -168,6 +168,24 @@ def test_memory_saved_only_after_verified_fix_and_can_be_deleted(tmp_path, ws):
     assert len(notes) == 1 and "wrapped" in notes[0]["note"]
     assert a.memory.edit(notes[0]["id"], "edited") and a.memory.load()[0]["note"] == "edited"
     assert a.memory.delete(notes[0]["id"]) and a.memory.load() == []
+
+
+def test_replay_runs_neither_save_nor_read_memory(tmp_path, ws):
+    rec = agent(tmp_path, good_script())
+    st = rec.run("fix it", ws)
+    assert st.status == "fixed" and len(rec.memory.load()) == 1      # the recorded live run saved its note
+    trace = tmp_path / "runs" / st.run_id / "trace.jsonl"
+    ws2 = tmp_path / "ws2"
+    shutil.copytree(CASE / "workspace", ws2)
+    mem = Memory(tmp_path / "replay_mem.json")
+    mem.add("a note from an earlier run", ["rtl/bcd_counter.v"], "r0")
+    rep = Agent(ReplayModel(str(trace)), ScriptedApprover("approve"), ScriptedUser(),
+                AgentConfig(runs_dir=str(tmp_path / "runs2")), memory=mem)
+    st2 = rep.run("fix it", ws2)
+    assert st2.status == "fixed"                                        # the replay still fixes the design
+    assert [n["note"] for n in mem.load()] == ["a note from an earlier run"]   # but saves no note
+    first = json.loads((tmp_path / "runs2" / st2.run_id / "trace.jsonl").read_text().splitlines()[0])
+    assert first["event"] == "session_start" and not rep.cfg.use_memory
 
 
 def test_memory_refuses_instruction_like_notes(tmp_path):

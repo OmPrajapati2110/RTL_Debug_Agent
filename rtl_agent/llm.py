@@ -213,6 +213,8 @@ class ReplayModel:
     Lets anyone re-watch a recorded run with no model or key: python -m rtl_agent run --provider replay
     --model eval/results/agent_v1_k2/runs/<run_id>/trace.jsonl --workspace <copy of the case workspace> "..."."""
 
+    replays_recorded_run = True   # the agent keeps memory out of replays (see Agent.__init__)
+
     def __init__(self, trace_path: str):
         self.model = f"replay:{Path(trace_path).parent.name}"
         self.calls = [json.loads(l) for l in Path(trace_path).read_text().splitlines()

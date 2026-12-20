@@ -6,7 +6,7 @@ import json
 import secrets
 import shutil
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .llm import ModelReply
@@ -180,6 +180,10 @@ class Agent:
         self.model, self.approver, self.user = model, approver, user
         self.progress = progress  # optional callable(str): one line per step, for the console
         self.cfg = config or AgentConfig()
+        if getattr(model, "replays_recorded_run", False) and self.cfg.use_memory:
+            # A replay repeats a recorded run's decisions. Its fix note would hand the answer to later live runs
+            # on the same case, and notes in its prompt change nothing, so replays neither save nor read memory.
+            self.cfg = replace(self.cfg, use_memory=False)
         self.memory = memory or Memory()
 
     # ------------------------------------------------------------ public

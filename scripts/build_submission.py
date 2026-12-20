@@ -71,10 +71,11 @@ def git_info() -> str:
     return f"Repository: {url}"
 
 
-def section_from_readme(heading: str) -> str:
-    text = (ROOT / "README.md").read_text()
+def section_from_course(heading: str) -> str:
+    """A section of docs/COURSE.md (the course material that used to open the README)."""
+    text = (ROOT / "docs/COURSE.md").read_text()
     m = re.search(rf"^## {re.escape(heading)}\s*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
-    return m.group(1).strip() if m else f"(section '{heading}' not found in README)"
+    return m.group(1).strip() if m else f"(section '{heading}' not found in docs/COURSE.md)"
 
 
 def cases_table() -> str:
@@ -174,9 +175,8 @@ def main():
     fa = (ROOT / "docs/FAILURE_ANALYSIS.md").read_text()
     if "TODO" in fa:
         warnings.append("docs/FAILURE_ANALYSIS.md still contains TODO. Write the two failure analyses.")
-    readme = (ROOT / "README.md").read_text()
-    if "*[" in section_from_readme("Verification note (syllabus)"):
-        warnings.append("README verification note still has a placeholder in [brackets].")
+    if "*[" in section_from_course("Verification note (syllabus)"):
+        warnings.append("The verification note in docs/COURSE.md still has a placeholder in [brackets].")
     img = base64.b64encode((ROOT / "docs/architecture.png").read_bytes()).decode()
     parts = [
         f"<h1>{TITLE}: Supporting Materials (First Version)</h1>"
@@ -202,8 +202,8 @@ def main():
         md("## 4. Setup and evaluation instructions\n\n" + demote(strip_h1((ROOT / "docs/SETUP.md").read_text()))),
         md("## 5. Analysis of two failed cases\n\n" + demote(strip_h1(fa))),
         md("## 6. Improvement plan\n\n" + demote(strip_h1((ROOT / "docs/IMPROVEMENT_PLAN.md").read_text()))),
-        md("## 7. Comparison with sample projects\n\n" + demote(section_from_readme("Comparison with sample projects"))),
-        md("## 8. Verification note\n\n" + section_from_readme("Verification note (syllabus)")),
+        md("## 7. Comparison with sample projects\n\n" + demote(section_from_course("Comparison with sample projects"))),
+        md("## 8. Verification note\n\n" + section_from_course("Verification note (syllabus)")),
     ]
     p2 = OUT / "2_Supporting_Materials.html"
     p2.write_text(page(f"{TITLE} Supporting Materials", "\n".join(parts)))

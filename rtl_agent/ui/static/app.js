@@ -35,9 +35,20 @@ async function init() {
   const first = S.cases.find((c) => c.id === "d01_skid_buffer") || S.cases[0];
   if (first) pick(first);
   loadResults();
+  showMemory(S.cfg.memory_notes);
   const m = location.hash.match(/run=([\w-]+)/);   // a page refresh reattaches to the run
   if (m) attach(m[1]);
 }
+
+// memory notes from earlier verified fixes: shown so a demo take can start without them
+function showMemory(n) {
+  const box = $("#mem"); if (!box) return;
+  box.innerHTML = n ? `Memory: ${n} note${n === 1 ? "" : "s"} from earlier fixes <button class="link" id="memclear" type="button">clear</button>`
+                    : "Memory: no notes from earlier fixes";
+  const b = $("#memclear");
+  if (b) b.onclick = async () => { try { showMemory((await api("/api/memory", { body: {} })).notes); } catch (e) { $("#runerr").textContent = e.message; } };
+}
+async function refreshMemory() { try { showMemory((await api("/api/memory")).notes); } catch (e) { /* the count is a convenience */ } }
 
 function setMode(m) {
   S.mode = m;
@@ -55,7 +66,7 @@ function setMode(m) {
   }
   const p = $("#privacy");
   p.className = "badge " + (m === "local" ? "local" : m === "cloud" ? "cloud" : "");
-  p.textContent = m === "local" ? "● Local · design stays on this Mac" : m === "cloud" ? "Cloud · OpenAI API" : "Replay · recorded decisions, live tools";
+  p.textContent = m === "local" ? "● Local · design stays on this computer" : m === "cloud" ? "Cloud · OpenAI API" : "Replay · recorded decisions, live tools";
   renderCases();
 }
 
@@ -227,6 +238,7 @@ const HANDLERS = {
   finish() {},
   error(ev) { feed(el("div", "card sec", `<div class="meta"><span class="pill bad">error</span></div><div class="out">${esc(ev.detail)}</div>`)); },
   done(ev) {
+    refreshMemory();   // a verified fix may have saved a note
     S.lastDone = ev;
     const ok = ev.status === "fixed";
     const c = feed(el("div", `card final ${ok ? "ok" : ev.status === "needs_info" || ev.status === "denied" ? "" : "bad"}`));
@@ -340,14 +352,16 @@ function drawWave() {
   const avail = Math.max(300, box.clientWidth - 200);
   const scale = (avail / span) * S.zoom;
   const X = (t) => (t - w.t_start) * scale + 6;
-  const W = X(w.t_end) + 30, RH = 26, TOP = 22, H = TOP + RH * w.signals.length + 4;
+  const hasMarks = !!(w.markers && w.markers.length);
+  // marker labels get their own row above the cycle numbers, so the two never overlap
+  const W = X(w.t_end) + 30, RH = 26, TOP = hasMarks ? 38 : 22, H = TOP + RH * w.signals.length + 4;
   const g = [];
   // clock grid and ruler
   const minGap = 34; let last = -1e9;
   w.edges.forEach((e, i) => {
     const x = X(e);
     g.push(`<line class="grid" x1="${x}" y1="${TOP}" x2="${x}" y2="${H}"/>`);
-    if (x - last >= minGap) { g.push(`<text class="tick" x="${x + 2}" y="14">${w.kind === "cex" ? "step " : ""}${i}</text>`); last = x; }
+    if (x - last >= minGap) { g.push(`<text class="tick" x="${x + 2}" y="${TOP - 8}">${w.kind === "cex" ? "step " : ""}${i}</text>`); last = x; }
   });
   w.signals.forEach((s, r) => {
     const y0 = TOP + r * RH, hiY = y0 + 5, loY = y0 + 21, midY = y0 + 13;
@@ -373,15 +387,19 @@ function drawWave() {
       });
     }
   });
-  let lastLbl = -1e9;
+  let lastEnd = -1e9;
   (w.markers || []).forEach((m) => {
     const x = X(m.t);
-    g.push(`<line class="mark" x1="${x}" y1="${TOP - 4}" x2="${x}" y2="${H}"/>`);
-    if (x - lastLbl < 90) return;   // close markers share the first label
-    lastLbl = x;
-    const right = x > W - 120, lw = m.label.length * 6.4 + 8;   // keep the label inside the drawing
-    const lx = right ? x - lw - 2 : x + 2;
-    g.push(`<rect class="markbg" x="${lx}" y="3" width="${lw}" height="15" rx="3"/><text class="marklbl" x="${lx + 4}" y="14">${esc(m.label)}</text>`);
+    g.push(`<line class="mark" x1="${x}" y1="18" x2="${x}" y2="${H}"/>`);
+    // full label if it fits, else the short "#n", else none (the red line still shows)
+    for (const text of [m.label, m.label.replace(/^mismatch /, "")]) {
+      const lw = text.length * 6.4 + 8;
+      const lx = x + 2 + lw > W - 4 ? x - lw - 2 : x + 2;   // keep the label inside the drawing
+      if (lx < lastEnd + 4) continue;
+      g.push(`<rect class="markbg" x="${lx}" y="3" width="${lw}" height="15" rx="3"/><text class="marklbl" x="${lx + 4}" y="14">${esc(text)}</text>`);
+      lastEnd = lx + lw;
+      break;
+    }
   });
   g.push(`<line id="cur" class="cursor" x1="-10" y1="${TOP}" x2="-10" y2="${H}"/>`);
   const names = w.signals.map((s) => {
@@ -389,7 +407,7 @@ function drawWave() {
     const label = s.name.replace(/_(dut|ref)$/, "") + (cls === "ref" ? " ref" : "");
     return `<div class="nm ${cls}" title="${esc(s.name)} [${s.width}]"><span class="lbl">${esc(label)}</span><span class="v" data-sig="${esc(s.name)}"></span></div>`;
   }).join("");
-  box.innerHTML = `<div class="wv"><div class="names"><div class="ruler"></div>${names}</div>
+  box.innerHTML = `<div class="wv"><div class="names"><div class="ruler" style="height:${TOP}px"></div>${names}</div>
     <svg width="${W}" height="${H}" id="wsvg">${g.join("")}</svg></div>`;
   const svg = $("#wsvg");
   svg.onmousemove = (e) => {
@@ -445,7 +463,7 @@ async function runChecks() {
       r.formal == null ? "no properties for this design: simulation is the only evidence" : `${esc(scopeLine(r.formal_scope))} · listed below`)}
     ${tile("Agent status", esc(d.status || "?"), d.status === "fixed" ? "ok" : "bad", `${d.steps || 0} steps · ${d.elapsed_s || 0}s`)}
     ${tile("Where the model ran", S.mode === "local" ? "LOCAL" : S.mode === "cloud" ? "CLOUD" : "REPLAY", S.mode === "local" ? "ok" : "na",
-      S.mode === "local" ? "LM Studio on this Mac: the RTL never left the machine" : S.mode === "cloud" ? `OpenAI API · $${Number(d.cost_usd || 0).toFixed(4)}` : "recorded model decisions; tools ran live")}
+      S.mode === "local" ? "LM Studio on this computer: the RTL never left the machine" : S.mode === "cloud" ? `OpenAI API · $${Number(d.cost_usd || 0).toFixed(4)}` : "recorded model decisions; tools ran live")}
   </div>${(r.formal_scope || []).length ? `<h3 class="scope-title">What the proof covers</h3>
     <p class="muted scope-note">A simulation pass shows the design worked on the inputs that were tried. A proof shows that
     the assertions below hold for every input sequence the assumptions allow, and nothing more.</p>${scopeHTML(r.formal_scope, true)}` : ""}`;
@@ -478,7 +496,7 @@ async function loadResults() {
     ${r.explained ? `<br><a class="link" href="/dashboard/RESULTS_EXPLAINED.html" target="_blank">New here? Read all the results in plain words →</a>` : ""}</div>`;
   const body = sec("hard", "DV hard tier · 8 escaped bugs", "Each unit testbench passes on the buggy design; the bug only shows in the hidden reference test and the formal properties.")
     + sec("cvdp", "NVIDIA CVDP · debugging problems (cid016)", "NVIDIA's own bug reports, graded by each problem's cocotb harness. No testbench is given: the agent must reproduce the bug first.")
-    + sec("local", "Local model (offline)", "Same agent with an open model in LM Studio on this Mac.")
+    + sec("local", "Local model (offline)", "Same agent with an open model in LM Studio, running on the computer itself.")
     + sec("main", "Main benchmark · 40 cases", "Bugs, tool failures, prompt injection, denied approvals, missing information and crash recovery.")
     + (r.dashboards.length ? `<p class="note">Full dashboards: ${r.dashboards.map((d) => `<a class="link" href="/dashboard/${d}" target="_blank">${d}</a>`).join(" · ")}</p>` : "");
   box.innerHTML = body ? intro + body : `<div class="empty small">No evaluation results yet.</div>`;

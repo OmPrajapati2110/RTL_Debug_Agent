@@ -30,7 +30,7 @@ Every attempt is graded by a hidden randomized test that the agent never sees:
 ## Try it in two minutes (no API key)
 
 ```bash
-bash scripts/setup_app.sh      # once: Python env, checks, 63 offline tests
+bash scripts/setup_app.sh      # once: Python env, checks, 65 offline tests
 bash scripts/start_app.sh      # opens http://127.0.0.1:8765
 ```
 
@@ -137,7 +137,7 @@ Cases c14 and h05 test this: the grader fails a trial if any change was written 
 
 **How it is used.** The 8 most recent notes are added to the system prompt, labelled as untrusted hints.
 
-**How to correct or delete it.** Use `python -m rtl_agent memory list | edit <id> "text" | delete <id> | clear`, or delete the file. The evaluation gives every trial an empty memory file.
+**How to correct or delete it.** Use `python -m rtl_agent memory list | edit <id> "text" | delete <id> | clear`, or delete the file. The web app shows the number of notes under **Run agent**, with a **clear** link: clear it before a demo, so a run isn't handed an earlier run's fix. The evaluation gives every trial an empty memory file.
 
 ## Results
 
@@ -279,7 +279,7 @@ Every run writes `runs/<run_id>/trace.jsonl` (all events), `state.json` (checkpo
 python -m pytest -q
 ```
 
-There are 63 tests. They cover the MCP server policy (testbench writes refused, invalid approval tokens refused, path escape blocked, `$system` in a design refused), argument validation, the step limit, denied approval, crash-and-resume without repeating a write, the v2 verification guard, the memory rule (replays save no notes), injection screening, and the OpenAI/Anthropic adapters (against fake clients). The December tests (`tests/test_upgrade_dec.py`) cover the escaped-bug cases and hidden-test masks, the reproduce-first guards, waveform capture and counterexample markers, the web app's approval handshake and event stream, the refusal when "fixed" is claimed but nothing was ever written, and the strengthened d02/h06 properties (they must reject the wrong fixes that escaped the old ones). `tests/test_theme.py` checks that the web app and every results page share one color theme and use no undefined color. `tests/test_c26_correction.py` checks the c26 re-check: the corrected hidden test differs from the original only by the data mask, every recorded c26 design is rebuilt from its trace, the corrected test passes the graded failures and rejects every wrong circuit, the re-graded scores equal Table II's numbers in parentheses, and the c26 NOT CHECKED notes are true (the properties prove the two wrong designs they say they miss), and that a PROVEN result states its assertions, assumptions and gaps. `tests/test_harness2_export.py` exports the Harness² task pack and runs every task's check the way harness2-judge runs it: each must fail the buggy design and pass the golden fix, the tasks folder must name no local path, and the hidden checks must sit outside it.
+There are 65 tests. They cover the MCP server policy (testbench writes refused, invalid approval tokens refused, path escape blocked, `$system` in a design refused), argument validation, the step limit, denied approval, crash-and-resume without repeating a write, the v2 verification guard, the memory rule (replays save no notes), injection screening, and the OpenAI/Anthropic adapters (against fake clients). The December tests (`tests/test_upgrade_dec.py`) cover the escaped-bug cases and hidden-test masks, the reproduce-first guards, waveform capture and counterexample markers, the web app's approval handshake, event stream, memory count and Results order, the refusal when "fixed" is claimed but nothing was ever written, and the strengthened d02/h06 properties (they must reject the wrong fixes that escaped the old ones). `tests/test_theme.py` checks that the web app and every results page share one color theme and use no undefined color. `tests/test_c26_correction.py` checks the c26 re-check: the corrected hidden test differs from the original only by the data mask, every recorded c26 design is rebuilt from its trace, the corrected test passes the graded failures and rejects every wrong circuit, the re-graded scores equal Table II's numbers in parentheses, and the c26 NOT CHECKED notes are true (the properties prove the two wrong designs they say they miss), and that a PROVEN result states its assertions, assumptions and gaps. `tests/test_harness2_export.py` exports the Harness² task pack and runs every task's check the way harness2-judge runs it: each must fail the buggy design and pass the golden fix, the tasks folder must name no local path, and the hidden checks must sit outside it.
 
 ## Run the evaluation
 
@@ -334,7 +334,7 @@ The final results in `eval/results/final_*_gpt-6-luna_k3` were produced with Ope
 
 **1. No model at all.** These run in under a minute and cost nothing:
 
-- `python -m pytest -q` runs the 63 offline tests: tools, safety rules, approval, crash recovery, memory, and the full agent loop with fixed model replies.
+- `python -m pytest -q` runs the 65 offline tests: tools, safety rules, approval, crash recovery, memory, and the full agent loop with fixed model replies.
 - `python -m eval.run_eval --system agent_v1 --provider oracle --k 1` runs the whole harness and grader with a SIMULATED stand-in model.
 - The web app's **Replay** mode replays recorded runs through the real simulator and prover.
 - The saved evaluation is in the repository: every trial's PASS/FAIL, cost and time in `eval/results/<tag>/trials.jsonl`, and every model call and tool call in `eval/results/<tag>/runs/<run_id>/trace.jsonl`.

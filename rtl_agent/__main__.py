@@ -22,12 +22,15 @@ from .support import ConsoleApprover, ConsoleUser, Memory
 
 def main(argv=None):
     load_dotenv()
-    ap = argparse.ArgumentParser(prog="rtl_agent")
+    ap = argparse.ArgumentParser(prog="rtl_agent", description="An AI agent that debugs Verilog designs; "
+                                 "every change needs your approval.")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    helps = {"run": "run the agent on your own workspace (rtl/, tb/, optional formal/)",
+             "baseline": "one model call with every file, for comparison (no tools, no second chance)"}
     for name in ("run", "baseline"):
-        p = sub.add_parser(name)
-        p.add_argument("request")
-        p.add_argument("--workspace", required=True)
+        p = sub.add_parser(name, help=helps[name])
+        p.add_argument("request", help='what is wrong, in plain words, e.g. "the BCD counter test fails"')
+        p.add_argument("--workspace", required=True, help="folder with rtl/ and tb/")
         p.add_argument("--provider")
         p.add_argument("--model")
         p.add_argument("--variant", default="v2", choices=["v1", "v2", "v3"])
@@ -41,14 +44,14 @@ def main(argv=None):
     d.add_argument("--variant", default="v3", choices=["v1", "v2", "v3"])
     d.add_argument("--max-steps", type=int, default=20)
     d.add_argument("--max-cost", type=float, default=0.25)
-    r = sub.add_parser("resume")
-    r.add_argument("run_id")
+    r = sub.add_parser("resume", help="continue an interrupted run; finished writes are not repeated")
+    r.add_argument("run_id", help="the id under runs/, printed when the run started")
     r.add_argument("--provider")
     r.add_argument("--model")
     u = sub.add_parser("ui", help="open the local web app (browser UI) instead of the terminal")
     u.add_argument("--port", type=int, default=8765)
     u.add_argument("--no-browser", action="store_true")
-    m = sub.add_parser("memory")
+    m = sub.add_parser("memory", help="list, edit, delete or clear the notes saved after verified fixes")
     m.add_argument("action", choices=["list", "delete", "edit", "clear"])
     m.add_argument("id", nargs="?", type=int)
     m.add_argument("text", nargs="?")

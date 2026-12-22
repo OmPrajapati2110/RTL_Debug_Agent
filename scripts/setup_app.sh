@@ -52,7 +52,7 @@ key = os.environ.get("OPENAI_API_KEY", "")
 rows = [
     ("Icarus Verilog (simulation)", bool(shutil.which("iverilog")), "required"),
     ("Formal tools (SymbiYosys)", formal_available(), "optional: FORMAL=1 bash scripts/setup_app.sh"),
-    ("Surfer waveform viewer", bool(shutil.which("surfer")), "optional: brew install surfer"),
+    ("Surfer waveform viewer", bool(shutil.which("surfer")), "optional: surfer-project.org (macOS: brew install surfer)"),
     ("Local model (LM Studio)", bool(lmstudio()), "optional: install from lmstudio.ai, load a model, start the server"),
     ("Cloud model (OpenAI key)", bool(key) and not key.startswith("sk-your"), "optional: put OPENAI_API_KEY in .env"),
 ]

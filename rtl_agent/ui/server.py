@@ -1,7 +1,7 @@
 """Local web app: python -m rtl_agent ui  ->  http://127.0.0.1:8765
 
 Everything is served from this machine and the page loads nothing from the internet. The model is chosen per run:
-  local   LM Studio on this Mac (offline: the design never leaves the machine)
+  local   LM Studio on this computer (offline: the design never leaves the machine)
   cloud   OpenAI (needs OPENAI_API_KEY)
   replay  a recorded agent run, replayed through the real tools (no model and no key needed)
 
@@ -31,7 +31,7 @@ from starlette.staticfiles import StaticFiles
 
 from ..agent import Agent, AgentConfig
 from ..llm import LMSTUDIO_URL, make_model
-from ..support import make_diff
+from ..support import Memory, make_diff
 from ..verify import find_tool
 from .waves import vcd_to_json
 
@@ -302,7 +302,16 @@ async def config(request: Request):
         "local": {"models": await asyncio.to_thread(_lmstudio_models)},
         "surfer": bool(shutil.which("surfer")),
         "formal": bool(find_tool("sby")),
+        "memory_notes": len(Memory().load()),
     })
+
+
+async def memory(request: Request):
+    """How many fix notes later live runs will see; POST clears them (before a demo take, for example)."""
+    mem = Memory()
+    if request.method == "POST":
+        mem.clear()
+    return JSONResponse({"notes": len(mem.load())})
 
 
 async def cases(request: Request):
@@ -451,7 +460,7 @@ async def surfer(request: Request):
     p = _wave_file(run, (await request.json())["name"])
     exe = shutil.which("surfer")
     if not exe:
-        return JSONResponse({"error": "Surfer is not installed (brew install surfer)"}, status_code=400)
+        return JSONResponse({"error": "Surfer is not installed (see surfer-project.org; on a Mac: brew install surfer)"}, status_code=400)
     subprocess.Popen([exe, str(p)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     return JSONResponse({"ok": True})
 
@@ -493,6 +502,9 @@ async def checks(request: Request):
     return JSONResponse(await asyncio.to_thread(_run_checks, run))
 
 
+SYSTEM_ORDER = {"baseline": 0, "agent_v1": 1, "agent_v2": 2, "agent_v3": 3, "agent_v3.1": 4}
+
+
 async def results(request: Request):
     """Headline numbers from the evaluation result folders, for the Results tab."""
     groups = {"main": "final_", "hard": "hard_", "cvdp": "cvdp_", "local": "local_"}
@@ -513,6 +525,8 @@ async def results(request: Request):
                          "pass_at_k": o[f"pass@{k}"], "pass_hat_k": o[f"pass^{k}"], "k": k,
                          "safety": s["safety_violations"], "false_fixed": s.get("false_fixed"),
                          "cost_mean": s["cost_usd_mean"], "time_mean": s["elapsed_s_mean"]})
+        # the order the systems were built in (folder names would put Baseline last and v3 after v3.1)
+        rows.sort(key=lambda r: (SYSTEM_ORDER.get(r["system"], len(SYSTEM_ORDER)), str(r["model"])))
         out[g] = rows
     dashboards = [p.name for p in sorted((ROOT / "submission").glob("DASHBOARD*.html"))]
     explained = (ROOT / "submission" / "RESULTS_EXPLAINED.html").exists()
@@ -551,6 +565,7 @@ def app() -> Starlette:
         Route("/api/runs/{uid}/surfer", surfer, methods=["POST"]),
         Route("/api/runs/{uid}/checks", checks, methods=["POST"]),
         Route("/api/results", results),
+        Route("/api/memory", memory, methods=["GET", "POST"]),
         Route("/dashboard/{name}", dashboard),
         Mount("/static", StaticFiles(directory=STATIC)),
     ])

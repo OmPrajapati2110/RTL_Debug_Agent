@@ -147,7 +147,7 @@ def waveform(rtl: list[str], tb: Path, cwd: Path, signals: list[str] | None, sta
     with tempfile.TemporaryDirectory() as td:
         vcd = Path(td) / "w.vcd"
         dump = Path(td) / "waves.v"
-        dump.write_text(f'module __waves; initial begin $dumpfile("{vcd}"); $dumpvars(0, {top}); end endmodule\n')
+        dump.write_text(f'module __waves; initial begin $dumpfile("{vcd.as_posix()}"); $dumpvars(0, {top}); end endmodule\n')
         out = Path(td) / "sim.vvp"
         c = subprocess.run(["iverilog", "-g2012", "-o", str(out), "-s", top, "-s", "__waves", *rtl, str(tb), str(dump)],
                            capture_output=True, text=True, cwd=cwd, timeout=timeout)

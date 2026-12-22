@@ -29,7 +29,7 @@ exec > >(tee -a "$LOG") 2>&1
 
 echo "== RTL Debug Agent final evaluation =="
 echo "provider=$PROVIDER model=${MODEL:-default} K=$K systems=[$SYSTEMS] workers=$WORKERS budget=\$$BUDGET"
-command -v iverilog >/dev/null || { echo "ERROR: iverilog missing. Run: brew install icarus-verilog"; exit 1; }
+command -v iverilog >/dev/null || { echo "ERROR: iverilog missing. macOS: brew install icarus-verilog   Ubuntu/WSL: sudo apt install iverilog"; exit 1; }
 if python -c "from rtl_agent.verify import formal_available as f; import sys; sys.exit(0 if f() else 1)"; then
   echo "formal tools: found (v3 will require proofs; dashboard shows proof rates)"
 else

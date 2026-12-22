@@ -25,7 +25,7 @@ def run_hidden(case_dir: Path, ws: Path, vcd: Path | None = None) -> tuple[bool,
     with tempfile.TemporaryDirectory() as td:
         tops, dump = [], []
         if vcd:
-            Path(td, "waves.v").write_text(f'module __waves; initial begin $dumpfile("{vcd}"); '
+            Path(td, "waves.v").write_text(f'module __waves; initial begin $dumpfile("{Path(vcd).as_posix()}"); '
                                            f'$dumpvars(1, hidden_tb); end endmodule\n')
             tops, dump = ["-s", "hidden_tb", "-s", "__waves"], [str(Path(td, "waves.v"))]
         c = subprocess.run(["iverilog", "-g2012", *tops, "-o", f"{td}/h", *rtl, str(case_dir / "hidden/ref.v"),

@@ -228,3 +228,29 @@ def test_text_tool_calls_from_gpt_oss_and_qwen():
     assert text_tool_calls(qwen, names)[0]["arguments"] == {"path": "rtl/a.v"}
     assert text_tool_calls("We ran the formal proof. **Final status:** fixed.", names) == []
     assert text_tool_calls('<|constrain|>rm_rf<|message|>{"x":1}', names) == []      # unknown tools are ignored
+
+
+def test_ui_memory_count_and_clear(tmp_path, monkeypatch):
+    """The app shows how many fix notes later live runs will see, and clears them (e.g. before a demo take)."""
+    from starlette.testclient import TestClient
+    from rtl_agent.ui.server import app
+    monkeypatch.setenv("RTL_AGENT_MEMORY", str(tmp_path / "memory.json"))
+    mem = Memory()
+    mem.add("skid buffer drained live in_data instead of the parked beat", ["rtl/skid_buffer.v"], "r1")
+    mem.add("BCD counter wrapped at 10 instead of 9", ["rtl/bcd_counter.v"], "r2")
+    client = TestClient(app())
+    assert client.get("/api/memory").json() == {"notes": 2}
+    assert client.post("/api/memory").json() == {"notes": 0}
+    assert Memory().load() == []
+
+
+def test_ui_results_list_systems_in_build_order():
+    """Baseline first and v3.1 after v3, not the alphabetical order of the result folders."""
+    from starlette.testclient import TestClient
+    from rtl_agent.ui.server import SYSTEM_ORDER, app
+    groups = TestClient(app()).get("/api/results").json()["groups"]
+    assert groups["hard"], "the DV hard tier results are in the repository"
+    for rows in groups.values():
+        ranks = [SYSTEM_ORDER.get(r["system"], len(SYSTEM_ORDER)) for r in rows]
+        assert ranks == sorted(ranks)
+    assert groups["hard"][0]["system"] == "baseline"

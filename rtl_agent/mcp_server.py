@@ -283,7 +283,7 @@ def add_regression_test(name: str, content: str) -> str:
     rel = f"{TEST_DIR}/{name}.v"
     p = _safe_path(rel)
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(content)
+    p.write_text(content, encoding="utf-8", newline="")   # same bytes as the approved content on every OS
     log = os.environ.get("RTL_ACTION_LOG")
     if log:
         with open(log, "a") as f:
@@ -328,7 +328,7 @@ def write_file(path: str, content: str, approval_token: str) -> str:
         raise PermissionError("write refused: missing or invalid human-approval token")
     p = _safe_path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(content)
+    p.write_text(content, encoding="utf-8", newline="")   # same bytes as the approved content on every OS
     log = os.environ.get("RTL_ACTION_LOG")
     if log:
         with open(log, "a") as f:

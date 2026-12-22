@@ -19,12 +19,22 @@ if [ -x "$HOME/oss-cad-suite/bin/sby" ]; then
   echo "OSS CAD Suite already installed in ~/oss-cad-suite"
 else
   echo "Finding the latest OSS CAD Suite release for $PLAT ..."
-  URL=$(curl -fsSL https://api.github.com/repos/YosysHQ/oss-cad-suite-build/releases/latest | python3 -c "
+  MANUAL="Download oss-cad-suite-$PLAT-*.tgz from https://github.com/YosysHQ/oss-cad-suite-build/releases and unpack it into your home folder (tar -xzf <file> -C ~), then run this script again."
+  if ! RELEASE=$(curl -fsSL https://api.github.com/repos/YosysHQ/oss-cad-suite-build/releases/latest); then
+    echo "Could not reach GitHub to find the release (no internet, or GitHub's hourly limit for anonymous requests)."
+    echo "$MANUAL"; exit 1
+  fi
+  if ! URL=$(printf '%s' "$RELEASE" | python3 -c "
 import json, sys
 d = json.load(sys.stdin)
-print(next(a['browser_download_url'] for a in d['assets'] if '$PLAT' in a['name'] and a['name'].endswith('.tgz')))")
+print(next(a['browser_download_url'] for a in d['assets'] if '$PLAT' in a['name'] and a['name'].endswith('.tgz')))" 2>/dev/null); then
+    echo "The latest release has no download for $PLAT."
+    echo "$MANUAL"; exit 1
+  fi
   echo "Downloading $URL"
-  curl -fL --progress-bar -o /tmp/oss-cad-suite.tgz "$URL"
+  if ! curl -fL --progress-bar -o /tmp/oss-cad-suite.tgz "$URL"; then
+    echo "The download failed."; echo "$MANUAL"; exit 1
+  fi
   echo "Unpacking into ~/oss-cad-suite ..."
   tar -xzf /tmp/oss-cad-suite.tgz -C "$HOME"
   rm -f /tmp/oss-cad-suite.tgz

@@ -376,9 +376,11 @@ No sample code was copied. The ideas came from [mini-SWE-agent](https://github.c
 
 ## Video
 
-YouTube (Unlisted): [https://youtu.be/MjIjt-1Dpb0]
+**YouTube(Unlisted)**: [https://youtu.be/MjIjt-1Dpb0]
 
-**Course.** This began as my EE 599 Agentic Application Project at USC (Fall 2026). The course material (the one-page plan, where each requirement is met, the submission steps, the comparison with sample projects and the syllabus verification note) is in [docs/COURSE.md](docs/COURSE.md).
+## Reason behind this idea
+
+This began as my EE 599 Agentic Application Project at USC (Fall 2026). The course material (the one-page plan, where each requirement is met, the submission steps, the comparison with sample projects and the syllabus verification note) is in [docs/COURSE.md](docs/COURSE.md).
 
 ## License
 

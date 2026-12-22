@@ -374,6 +374,10 @@ No sample code was copied. The ideas came from [mini-SWE-agent](https://github.c
 
 **AI use.** Claude (Anthropic) was used as a coding assistant to help write the code, test cases and documentation. I reviewed, ran and tested all of it.
 
+## Video
+
+YouTube (Unlisted): [https://youtu.be/MjIjt-1Dpb0]
+
 **Course.** This began as my EE 599 Agentic Application Project at USC (Fall 2026). The course material (the one-page plan, where each requirement is met, the submission steps, the comparison with sample projects and the syllabus verification note) is in [docs/COURSE.md](docs/COURSE.md).
 
 ## License
